@@ -129,7 +129,7 @@ export default function Lab() {
       {/* Estações e Oráculo */}
       <div className="flex items-center gap-2 px-4 py-1.5 flex-wrap">
         <span className="text-[13px] text-texto2">{t('lab.station')}</span>
-        {['estufa', 'alambique'].map((s) => (
+        {['caldeirao', 'estufa', 'alambique'].map((s) => (
           <button
             key={s}
             type="button"

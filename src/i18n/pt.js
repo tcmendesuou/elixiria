@@ -15,6 +15,7 @@ export default {
   'char.title': 'Escolha seu aprendiz',
   'char.text': 'Dá pra trocar de roupa depois, no guarda-roupa.',
   'char.name': 'Aprendiz {n}',
+  'char.soon': 'Em breve',
   'common.continue': 'Continuar',
 
   'shop.step': 'PASSO 2 DE 2',

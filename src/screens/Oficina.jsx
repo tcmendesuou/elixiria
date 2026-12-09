@@ -70,7 +70,15 @@ export default function Oficina() {
 
   return (
     <div className="relative flex flex-col flex-grow px-3.5 pt-1 min-h-0">
- <Art src={`scenes/oficina-${stage}.png`} label="" className="absolute inset-0 w-full h-full opacity-35 !object-cover" rounded="rounded-none" />
+      {/* Fundo da oficina (cai para o estágio 1 se a arte do estágio ainda não existir) */}
+      <img
+        src={`/assets/scenes/oficina-${stage}.webp`}
+        onError={(e) => { if (!e.currentTarget.src.endsWith('oficina-1.webp')) e.currentTarget.src = '/assets/scenes/oficina-1.webp'; }}
+        alt=""
+        draggable={false}
+        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0B081888] via-[#0B081833] to-[#0B081866] pointer-events-none" />
 
       <div className="relative flex justify-between items-center">
         <button type="button" className="bg-magia text-white rounded-full px-3.5 py-2 text-sm font-semibold">{t('oficina.fever')}</button>
@@ -111,10 +119,17 @@ export default function Oficina() {
       </div>
 
       {/* Bancada com o mago e o mascote */}
-      <div className="relative flex items-end gap-2.5 bg-[#5B3A1E] border-t-[6px] border-[#7A5230] rounded-t-[10px] -mx-3.5 px-4 pt-2 h-[88px] box-border">
-        <Art src={`characters/aprendiz-${state.profile.character}.png`} label="Mago na bancada" className="w-[84px] h-[80px]" rounded="rounded-t-[40px]" />
-        <Art src="mascot/dormindo.png" label="Mascote" className="w-[54px] h-[44px]" rounded="rounded-[20px]" />
-        <span className="ml-auto mb-3.5 text-[13px] text-[#F3E6C4]">{t('oficina.counter')}</span>
+      <div className="relative -mx-3.5 h-[150px] shrink-0">
+        <img
+          src={`/assets/characters/aprendiz-${state.profile.character}/neutro.webp`}
+          alt="Mago na bancada"
+          draggable={false}
+          className="absolute left-[8%] bottom-[40px] h-[150px] w-auto object-contain pointer-events-none"
+        />
+        <img src="/assets/scenes/bancada.webp" alt="" draggable={false} className="absolute inset-x-0 bottom-0 w-full h-[78px] object-cover object-top pointer-events-none" />
+        <div className="absolute right-4 bottom-[30px] flex items-end gap-2">
+          <Art src="mascot/dormindo.png" label="Mascote" className="w-[54px] h-[44px]" rounded="rounded-[20px]" />
+        </div>
       </div>
 
       {panel?.kind === 'station' && <StationPanel station={panel.id} onClose={() => setPanel(null)} />}

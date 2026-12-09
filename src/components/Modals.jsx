@@ -17,6 +17,7 @@ export function LevelUpModal() {
   return (
     <div className="absolute inset-0 z-40 bg-[#0B0818dd] flex items-center px-6">
       <div className="w-full bg-painel border border-borda rounded-[22px] p-6 flex flex-col gap-3 text-center anim-pulo">
+        <img src={`/assets/characters/aprendiz-${state.profile.character}/comemorando.webp`} onError={(e) => { e.currentTarget.style.display = 'none'; }} alt="" draggable={false} className="h-[150px] w-auto mx-auto -mt-2 object-contain" />
         <p className="text-sm font-semibold text-ouro">{t('levelup.tag')}</p>
         <p className="text-5xl font-bold">{show}</p>
         {LEVEL_UNLOCKS[show] && <p className="text-[15px]">{t('levelup.unlocks')} {LEVEL_UNLOCKS[show]}</p>}

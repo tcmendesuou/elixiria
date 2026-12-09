@@ -1,17 +1,25 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
-// Mostra a arte em public/assets/<src>. Se o arquivo ainda não existir,
-// desenha um quadro tracejado com o nome. Assim, é só colocar a imagem
-// na pasta certa que ela aparece no jogo, sem mexer no código.
+// Mostra a arte em public/assets/<src>. Procura primeiro a versão .webp
+// (mais leve) e depois a .png. Se nenhuma existir, desenha um quadro
+// tracejado com o nome. Assim, é só colocar a imagem na pasta certa.
+function candidates(src) {
+  if (!src) return [];
+  if (src.endsWith('.png')) return [src.replace(/\.png$/, '.webp'), src];
+  return [src];
+}
+
 export default function Art({ src, label, className = '', style, rounded = 'rounded-2xl' }) {
-  const [missing, setMissing] = useState(false);
-  if (src && !missing) {
+  const list = candidates(src);
+  const [idx, setIdx] = useState(0);
+  useEffect(() => setIdx(0), [src]);
+  if (idx < list.length) {
     return (
       <img
-        src={`/assets/${src}`}
+        src={`/assets/${list[idx]}`}
         alt={label || ''}
         draggable={false}
-        onError={() => setMissing(true)}
+        onError={() => setIdx((i) => i + 1)}
         className={`object-contain ${className}`}
         style={style}
       />

@@ -9,7 +9,7 @@ export const ECONOMY = {
   crystalsPerMinutes: 2, // acelerar: 1 cristal a cada 2 min restantes
   prosperityGoal: 100, // pontos para encher a prosperidade do reino
   prosperityPerOrder: 6,
-  maxClients: (level) => (level >= 13 ? 4 : level >= 6 ? 3 : 2),
+  maxClients: (level) => (level >= 13 ? 5 : level >= 6 ? 4 : 3),
 };
 
 export const CLIENTS = ['merlin', 'luna', 'arthur', 'morgana'];

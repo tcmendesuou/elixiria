@@ -1,0 +1,10 @@
+// Aprendizes que o jogador pode escolher. gender: 'f' (aprendiz mulher) ou 'm' (aprendiz homem).
+// Para liberar um novo aprendiz: coloque as artes em public/assets/characters/aprendiz-N/ e mude available para true.
+export const CHARACTERS = {
+  1: { gender: 'f', available: true },
+  2: { gender: 'm', available: false },
+  3: { gender: 'f', available: false },
+  4: { gender: 'm', available: false },
+};
+
+export const genderOf = (n) => CHARACTERS[n]?.gender || 'f';

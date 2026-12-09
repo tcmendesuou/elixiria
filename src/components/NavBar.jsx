@@ -14,9 +14,9 @@ export default function NavBar({ tab, onChange }) {
             key={id}
             type="button"
             onClick={() => onChange(id)}
-            className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl font-semibold text-[13px] ${on ? 'bg-ouro text-[#3A2600]' : 'text-texto2'}`}
+            className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-2xl font-semibold text-[13px] ${on ? 'bg-ouro text-[#3A2600]' : 'text-texto2'}`}
           >
-            <Art src={`ui/aba-${id}.png`} label="" className="w-[30px] h-[30px]" rounded="rounded-[10px]" />
+            <Art src={`ui/aba-${id}.png`} label="" className="w-[40px] h-[36px]" rounded="rounded-[10px]" />
             {t(`tab.${id}`)}
           </button>
         );

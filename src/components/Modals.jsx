@@ -3,6 +3,7 @@ import Button from './Button.jsx';
 import { useGame } from '../game/GameContext.jsx';
 import { LEVEL_UNLOCKS } from '../data/levels.js';
 import { t } from '../i18n/index.js';
+import { genderOf } from '../data/characters.js';
 
 // Aviso de nível novo do mago
 export function LevelUpModal() {
@@ -36,7 +37,7 @@ export function LetterModal() {
     <div className="absolute inset-0 z-40 bg-[#0B0818dd] flex items-center px-5">
       <div className="w-full bg-[#F3E6C4] text-[#3B2A12] rounded-[18px] p-6 flex flex-col gap-3.5 shadow-2xl">
         <p className="text-[13px] font-semibold tracking-wider text-[#8A6A2E]">{t('letter.tag')}</p>
-        <h1 className="text-2xl font-bold">{t('letter.hello')}</h1>
+        <h1 className="text-2xl font-bold">{t('letter.hello', { dear: t(`letter.dear.${genderOf(state.profile.character)}`) })}</h1>
         <p className="text-[17px] leading-relaxed">{t(`letter.${key}`)}</p>
         <p className="text-[17px] font-semibold">{t('letter.sign')}</p>
         <Button onClick={() => dispatch({ type: 'CLOSE_LETTER' })}>{t('common.continue')}</Button>

@@ -3,6 +3,7 @@ import Art from '../components/Art.jsx';
 import Stage, { Spot } from '../components/Stage.jsx';
 import { useGame } from '../game/GameContext.jsx';
 import { t } from '../i18n/index.js';
+import { CHARACTERS, genderOf } from '../data/characters.js';
 
 const A = (p) => `/assets/${p}`;
 
@@ -69,7 +70,6 @@ const SLOTS = [
   { x: 11.8, y: 55.9 },
   { x: 52.1, y: 55.9 },
 ];
-const AVAILABLE = [1]; // aprendizes com arte pronta
 
 function Personagem({ onNext }) {
   const { state, dispatch } = useGame();
@@ -84,17 +84,17 @@ function Personagem({ onNext }) {
       </Spot>
       {SLOTS.map((p, i) => {
         const n = i + 1;
-        const ok = AVAILABLE.includes(n);
+        const ok = CHARACTERS[n]?.available;
         return (
           <Spot key={n} x={p.x} y={p.y} w={36.3} h={22.9}>
             <button
               type="button"
               disabled={!ok}
               onClick={() => dispatch({ type: 'SET_CHARACTER', character: n })}
-              className={`w-full h-full flex flex-col items-center justify-end p-[6%] rounded-[8%] ${ok && sel === n && n !== 1 ? 'ring-4 ring-ouro' : ''}`}
+              className={`w-full h-full flex flex-col items-center justify-center p-[7%] rounded-[8%] ${ok && sel === n && n !== 1 ? 'ring-4 ring-ouro' : ''}`}
             >
               {ok ? (
-                <img src={A(`characters/aprendiz-${n}/neutro.webp`)} alt={t('char.name', { n })} className="h-[92%] w-auto object-contain" draggable={false} />
+                <img src={A(`characters/aprendiz-${n}/retrato.webp`)} alt={t('char.name', { n })} className="w-[96%] h-[96%] object-contain" draggable={false} />
               ) : (
                 <span className="m-auto text-[#C9B8F0] text-[3.6cqw] font-semibold">{t('char.soon')}</span>
               )}
@@ -148,11 +148,12 @@ function NomeLoja({ onNext }) {
 }
 
 function Carta({ onNext }) {
+  const { state } = useGame();
   return (
     <Stage src={A('scenes/carta.webp')} ratio={1080 / 1456}>
-      <Spot x={24.5} y={16.5} w={56} h={43} className="flex flex-col gap-[1.6cqw] text-[#3B2A12] overflow-hidden">
+      <Spot x={27} y={16.5} w={54} h={43} className="flex flex-col gap-[1.6cqw] text-[#3B2A12] overflow-hidden">
         <p className="text-[2.9cqw] font-semibold tracking-wider text-[#8A6A2E]">{t('letter.tag')}</p>
-        <h1 className="text-[5.4cqw] font-bold leading-tight">{t('letter.hello')}</h1>
+        <h1 className="text-[5.4cqw] font-bold leading-tight">{t('letter.hello', { dear: t(`letter.dear.${genderOf(state.profile.character)}`) })}</h1>
         <p className="text-[3.4cqw] leading-snug">{t('letter.p1')}</p>
         <p className="text-[3.4cqw] leading-snug">{t('letter.p2')}</p>
         <p className="text-[3.4cqw] font-semibold">{t('letter.sign')}</p>

@@ -1,0 +1,29 @@
+import React from 'react';
+import { useGame } from '../game/GameContext.jsx';
+
+function Chip({ color, value, label }) {
+  return (
+    <div className="flex items-center gap-1 bg-painel border border-borda rounded-full py-1 pl-1 pr-2" title={label}>
+      <span className="w-4 h-4 rounded-full inline-block" style={{ background: color }} aria-hidden="true" />
+      <span className="text-sm font-semibold">{value}</span>
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+export default function Hud() {
+  const { state, level } = useGame();
+  return (
+    <div className="flex items-center gap-1.5 px-2.5 pt-3 pb-2 relative z-10">
+      <div className="w-10 h-10 rounded-full bg-magia flex items-center justify-center font-bold" title="Nível do mago">
+        {level}
+      </div>
+      <Chip color="#FBBF24" value={state.gold.toLocaleString('pt-BR')} label="Ouro" />
+      <Chip color="#8B5CF6" value={state.crystals} label="Cristais" />
+      <Chip color="#F472B6" value={`${state.lives.count}/5`} label="Vidas" />
+      <div className="flex-grow" />
+      <button type="button" aria-label="Loja" className="w-10 h-10 rounded-xl bg-ouro text-[#3A2600] font-bold text-lg">+</button>
+      <button type="button" aria-label="Configurações" className="w-10 h-10 rounded-xl bg-painel border border-borda text-lg">≡</button>
+    </div>
+  );
+}

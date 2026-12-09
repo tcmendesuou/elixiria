@@ -9,9 +9,13 @@ import Floresta from './screens/Floresta.jsx';
 import Reino from './screens/Reino.jsx';
 import Partida from './screens/Partida.jsx';
 import { LevelUpModal, LetterModal } from './components/Modals.jsx';
+import Sheet from './components/Sheet.jsx';
+import Button from './components/Button.jsx';
+import { t } from './i18n/index.js';
 
 export default function App() {
-  const { state } = useGame();
+  const { state, dispatch } = useGame();
+  const [menu, setMenu] = useState(false);
   const [started, setStarted] = useState(false);
   const [tab, setTab] = useState('oficina');
   const [playing, setPlaying] = useState(null); // setor da floresta em jogo
@@ -26,7 +30,7 @@ export default function App() {
   } else {
     content = (
       <>
-        <Hud />
+        <Hud onMenu={() => setMenu(true)} />
         <div className="flex-grow min-h-0 flex flex-col">
           {tab === 'oficina' && <Oficina />}
           {tab === 'lab' && <Lab />}
@@ -43,6 +47,12 @@ export default function App() {
       {content}
       {started && state.onboarded && !playing && <LevelUpModal />}
       {started && state.onboarded && !playing && <LetterModal />}
+      {menu && (
+        <Sheet title={t('menu.title')} onClose={() => setMenu(false)}>
+          <p className="text-sm text-texto2">{t('menu.logoutText')}</p>
+          <Button kind="ghost" onClick={() => { setMenu(false); setTab('oficina'); dispatch({ type: 'LOGOUT' }); setStarted(false); }}>{t('menu.logout')}</Button>
+        </Sheet>
+      )}
     </div>
   );
 }

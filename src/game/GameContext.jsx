@@ -126,6 +126,9 @@ function reducer(state, action) {
       return { ...state, profile: { ...state.profile, character: action.character } };
     case 'SET_SHOP_NAME':
       return { ...state, profile: { ...state.profile, shopName: action.name } };
+    case 'LOGOUT':
+      // Sai da conta e volta para as telas iniciais (o progresso da oficina fica salvo)
+      return { ...state, onboarded: false, profile: { ...state.profile, account: null } };
     case 'FINISH_ONBOARDING':
       return { ...state, onboarded: true, nextClientAt: Date.now() + 1500 };
     case 'DISCOVER': {

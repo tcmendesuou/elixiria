@@ -11,7 +11,7 @@ function Chip({ color, value, label }) {
   );
 }
 
-export default function Hud() {
+export default function Hud({ onMenu }) {
   const { state, level } = useGame();
   return (
     <div className="flex items-center gap-1.5 px-2.5 pt-3 pb-2 relative z-10">
@@ -23,7 +23,7 @@ export default function Hud() {
       <Chip color="#F472B6" value={`${state.lives.count}/5`} label="Vidas" />
       <div className="flex-grow" />
       <button type="button" aria-label="Loja" className="w-10 h-10 rounded-xl bg-ouro text-[#3A2600] font-bold text-lg">+</button>
-      <button type="button" aria-label="Configurações" className="w-10 h-10 rounded-xl bg-painel border border-borda text-lg">≡</button>
+      <button type="button" onClick={onMenu} aria-label="Configurações" className="w-10 h-10 rounded-xl bg-painel border border-borda text-lg">≡</button>
     </div>
   );
 }

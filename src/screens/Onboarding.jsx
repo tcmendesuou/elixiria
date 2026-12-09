@@ -11,7 +11,7 @@ function ArtButton({ onClick, children, className = '' }) {
   return (
     <button type="button" onClick={onClick} className={`relative active:scale-[0.97] transition-transform ${className}`}>
       <img src={A('ui/btn-verde.webp')} alt="" className="w-full h-auto block" draggable={false} />
-      <span className="absolute inset-0 flex items-center justify-center pb-[2%] font-bold text-[#F8F3D8] drop-shadow-[0_2px_0_rgba(0,60,0,0.6)] text-[5.2cqw]">
+      <span className="absolute inset-0 flex items-center justify-center font-bold text-[#F8F3D8] leading-none drop-shadow-[0_2px_0_rgba(0,60,0,0.6)] text-[5.2cqw]">
         {children}
       </span>
     </button>
@@ -22,7 +22,7 @@ function ArtButton({ onClick, children, className = '' }) {
 export function Abertura({ onStart }) {
   return (
     <div className="flex flex-col flex-grow relative" style={{ containerType: 'inline-size' }}>
-      <img src={A('scenes/abertura.webp')} alt="" className="absolute inset-0 w-full h-full object-cover" draggable={false} />
+      <img src={A('scenes/abertura.webp')} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: '10% 50%' }} draggable={false} />
       <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0B0818ee] to-transparent" />
       <div className="relative flex justify-center pt-[6%] px-[8%]">
         <img src={A('ui/logo.webp')} alt="Elixiria" className="w-full max-w-[360px] drop-shadow-2xl" draggable={false} />

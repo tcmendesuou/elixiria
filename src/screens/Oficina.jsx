@@ -12,7 +12,7 @@ import RoyalPanel, { RoyalBanner } from './RoyalPanel.jsx';
 import { ECONOMY } from '../data/economy.js';
 import { t, itemName } from '../i18n/index.js';
 
-function Station({ id, size = 96, onOpen }) {
+function Station({ id, size = 96, onOpen, style }) {
   const { state, level } = useGame();
   const now = useNow();
   const st = STATIONS[id];
@@ -30,17 +30,32 @@ function Station({ id, size = 96, onOpen }) {
   const job = jobs.length ? jobs.reduce((a, b) => (a.end < b.end ? a : b)) : null;
   const pct = job ? Math.min(100, ((now - job.start) / (job.end - job.start)) * 100) : 0;
   return (
-    <button type="button" onClick={() => onOpen(id)} className={`flex flex-col items-center gap-1 ${lvl === 0 ? 'opacity-55' : ''}`} style={{ width: Math.max(size, 100) }}>
-      <Art src={`stations/${id}-${Math.max(lvl, 1)}.png`} label={st.pt} style={{ width: size, height: size }} rounded="rounded-[20px]" />
-      <span className="text-sm font-semibold">{st.pt}</span>
+    <button type="button" onClick={() => onOpen(id)} className={`absolute -translate-x-1/2 flex flex-col items-center gap-0.5 ${lvl === 0 ? 'opacity-70' : ''}`} style={{ width: Math.max(size, 100), ...style }}>
+      <Art src={`stations/${id}-${Math.max(lvl, 1)}.png`} label={st.pt} className="drop-shadow-[0_10px_8px_rgba(0,0,0,0.55)]" style={{ width: size, height: size * 0.84 }} rounded="rounded-[20px]" />
+      <span className="text-sm font-semibold bg-[#0B0818aa] rounded-full px-2.5 py-0.5">{st.pt}</span>
       {job && <div className="h-1.5 rounded bg-[#2B2452] overflow-hidden" style={{ width: size }}><div className="h-full bg-verde" style={{ width: `${pct}%` }} /></div>}
-      <span className="text-xs text-texto2 truncate max-w-full">{status}</span>
+      <span className="text-xs text-[#E4DEFF] bg-[#0B0818aa] rounded-full px-2 truncate max-w-full">{status}</span>
     </button>
   );
 }
 
+// A estação só aparece na cena quando já foi construída ou já pode ser construída
+function stationVisible(id, state, level) {
+  if ((state.stations[id] || 0) > 0) return true;
+  const u = STATIONS[id].unlock;
+  return state.realm >= u.realm && level >= u.mageLevel;
+}
+
+// Posição de cada estação no chão da oficina (% da cena)
+const SPOTS = {
+  caldeirao: { left: '50%', top: '31%', size: 170 },
+  estufa: { left: '20%', top: '46%', size: 104 },
+  alambique: { left: '80%', top: '46%', size: 104 },
+  forja: { left: '50%', top: '50%', size: 104 },
+};
+
 export default function Oficina() {
-  const { state, dispatch } = useGame();
+  const { state, dispatch, level } = useGame();
   const [panel, setPanel] = useState(null); // { kind: 'station'|'order'|'list', id }
   const [reward, setReward] = useState(null); // { order, gold, xp }
 
@@ -80,54 +95,48 @@ export default function Oficina() {
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#0B081888] via-[#0B081833] to-[#0B081866] pointer-events-none" />
 
-      <div className="relative flex justify-between items-center">
-        <button type="button" className="bg-magia text-white rounded-full px-3.5 py-2 text-sm font-semibold">{t('oficina.fever')}</button>
-        <span className="text-sm text-texto2 truncate px-2">{state.profile.shopName}</span>
-        <button type="button" onClick={() => setPanel({ kind: 'list' })} className="relative bg-painel border border-borda rounded-full px-3.5 py-2 text-sm font-semibold">
+      <div className="relative z-10 flex justify-between items-center gap-2">
+        <span className="text-sm font-semibold text-[#F3E6FF] bg-[#0B0818aa] rounded-full px-3 py-1.5 truncate">{state.profile.shopName}</span>
+        <button type="button" onClick={() => setPanel({ kind: 'list' })} className="relative bg-painel border border-borda rounded-full px-3.5 py-2 text-sm font-semibold shrink-0">
           {t('oficina.orders')} ({state.clients.length})
           {readyCount > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-verde border-2 border-noite" />}
         </button>
       </div>
 
-      <div className="relative flex justify-center mt-2">
-        <Station id="caldeirao" size={130} onOpen={(id) => setPanel({ kind: 'station', id })} />
-      </div>
-      <div className="relative flex justify-between mt-3">
-        <Station id="estufa" size={88} onOpen={(id) => setPanel({ kind: 'station', id })} />
-        <Station id="alambique" size={88} onOpen={(id) => setPanel({ kind: 'station', id })} />
-        <Station id="forja" size={88} onOpen={(id) => setPanel({ kind: 'station', id })} />
-      </div>
+      {/* Estações no chão da oficina */}
+      {Object.keys(SPOTS).filter((id) => stationVisible(id, state, level)).map((id) => (
+        <Station key={id} id={id} size={SPOTS[id].size} style={{ left: SPOTS[id].left, top: SPOTS[id].top }} onOpen={(sid) => setPanel({ kind: 'station', id: sid })} />
+      ))}
 
       {state.royal && (
-        <div className="relative mt-3"><RoyalBanner onOpen={() => setPanel({ kind: 'royal' })} /></div>
+        <div className="relative z-10 mt-2"><RoyalBanner onOpen={() => setPanel({ kind: 'royal' })} /></div>
       )}
 
-      {/* Clientes chegando da esquerda para a direita */}
-      <div className="relative flex justify-start gap-3 items-end mt-auto px-1 overflow-x-auto pt-2">
-        {state.clients.map((c) => {
-          const ready = missingFor(c, state.inventory).length === 0;
-          return (
-            <button key={c.id} type="button" onClick={() => tapClient(c)} className="flex flex-col items-center gap-1.5 w-[96px] shrink-0">
-              <div className="relative bg-white text-[#2A1E4A] rounded-xl px-2 py-1.5 text-[12px] font-semibold leading-tight text-center">
-                {c.items.map((i) => `${i.qty} ${itemLabel(c, i.id)}`).join(' + ')}
-                {ready && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-verde border-2 border-white" aria-label={t('order.ready')} />}
-              </div>
-              <Art src={`clients/${c.client}.png`} label="Cliente" className="w-[84px] h-[100px]" rounded="rounded-t-[42px] rounded-b-[14px]" />
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Bancada com o mago e o mascote */}
-      <div className="relative -mx-3.5 h-[150px] shrink-0">
-        <img
-          src={`/assets/characters/aprendiz-${state.profile.character}/neutro.webp`}
-          alt="Mago na bancada"
-          draggable={false}
-          className="absolute left-[8%] bottom-[40px] h-[150px] w-auto object-contain pointer-events-none"
-        />
+      {/* Bancada: o mago e os clientes ficam atrás do balcão, os clientes chegando da esquerda para a direita */}
+      <div className="relative mt-auto -mx-3.5 h-[220px] shrink-0">
+        <div className="absolute left-0 right-0 bottom-[50px] flex items-end gap-1 pl-2 pr-2 overflow-x-auto">
+          <img
+            src={`/assets/characters/aprendiz-${state.profile.character}/neutro.webp`}
+            onError={(e) => { if (!e.currentTarget.src.includes('aprendiz-1/')) e.currentTarget.src = '/assets/characters/aprendiz-1/neutro.webp'; }}
+            alt="Mago na bancada"
+            draggable={false}
+            className="h-[150px] w-auto object-contain shrink-0 pointer-events-none"
+          />
+          {state.clients.map((c) => {
+            const ready = missingFor(c, state.inventory).length === 0;
+            return (
+              <button key={c.id} type="button" onClick={() => tapClient(c)} className="flex flex-col items-center gap-1.5 w-[84px] shrink-0">
+                <div className="relative bg-white text-[#2A1E4A] rounded-xl px-2 py-1.5 text-[12px] font-semibold leading-tight text-center shadow">
+                  {c.items.map((i) => `${i.qty} ${itemLabel(c, i.id)}`).join(' + ')}
+                  {ready && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-verde border-2 border-white" aria-label={t('order.ready')} />}
+                </div>
+                <Art src={`clients/${c.client}.png`} label="Cliente" className="w-[76px] h-[104px]" rounded="rounded-t-[38px] rounded-b-[8px]" />
+              </button>
+            );
+          })}
+        </div>
         <img src="/assets/scenes/bancada.webp" alt="" draggable={false} className="absolute inset-x-0 bottom-0 w-full h-[78px] object-cover object-top pointer-events-none" />
-        <div className="absolute right-4 bottom-[30px] flex items-end gap-2">
+        <div className="absolute right-4 bottom-[30px]">
           <Art src="mascot/dormindo.png" label="Mascote" className="w-[54px] h-[44px]" rounded="rounded-[20px]" />
         </div>
       </div>

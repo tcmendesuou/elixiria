@@ -42,6 +42,9 @@ export default {
   'tab.reino': 'Reino',
 
   'oficina.fever': 'Febre da Loja',
+  'menu.title': 'Configurações',
+  'menu.logout': 'Sair da conta',
+  'menu.logoutText': 'Volta para a tela inicial. Sua oficina continua salva neste celular.',
   'oficina.orders': 'Pedidos',
   'oficina.counter': 'Bancada',
   'oficina.lockedLevel': 'Mago nível {n}',

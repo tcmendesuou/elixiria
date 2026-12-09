@@ -7,6 +7,8 @@ import { ECONOMY } from '../data/economy.js';
 import { makeOrder, orderGold, missingFor } from './orders.js';
 
 const SAVE_VERSION = 1;
+export const LIVES_MAX = 5;
+export const LIFE_MS = 20 * 60 * 1000;
 
 export function newGame() {
   return {
@@ -27,6 +29,7 @@ export function newGame() {
     nextClientAt: 0,
     ordersServed: 0,
     prosperity: { 1: 0 },
+    forest: {}, // { reino: { setor: estrelas } }
     lives: { count: 5, lastTs: Date.now() },
     labMisses: 0,
     createdAt: Date.now(),
@@ -69,6 +72,14 @@ function tick(state, now) {
     }
   }
   let next = changed ? { ...state, inventory, jobs } : state;
+
+  // Vidas da floresta: volta 1 a cada 20 min
+  const lv = next.lives;
+  if (lv.count < LIVES_MAX && now - lv.lastTs >= LIFE_MS) {
+    const gained = Math.floor((now - lv.lastTs) / LIFE_MS);
+    const count = Math.min(LIVES_MAX, lv.count + gained);
+    next = { ...next, lives: { count, lastTs: count >= LIVES_MAX ? now : lv.lastTs + gained * LIFE_MS } };
+  }
 
   // Clientes chegando (um por vez)
   if (next.onboarded) {
@@ -165,6 +176,40 @@ function reducer(state, action) {
         clients: state.clients.filter((c) => c.id !== action.orderId),
         nextClientAt: action.now + ECONOMY.refuseWaitSec * 1000,
       };
+
+    case 'ADD_CRYSTALS':
+      return { ...state, crystals: state.crystals + action.amount };
+    case 'SPEND_CRYSTALS':
+      return state.crystals >= action.amount ? { ...state, crystals: state.crystals - action.amount } : state;
+    case 'LOSE_LIFE': {
+      const lv = state.lives;
+      if (lv.count <= 0) return state;
+      return { ...state, lives: { count: lv.count - 1, lastTs: lv.count >= LIVES_MAX ? action.now : lv.lastTs } };
+    }
+    case 'GAIN_LIFE':
+      return { ...state, lives: { ...state.lives, count: Math.min(LIVES_MAX, state.lives.count + 1) } };
+    case 'REFILL_LIVES':
+      if (state.crystals < action.cost) return state;
+      return { ...state, crystals: state.crystals - action.cost, lives: { count: LIVES_MAX, lastTs: action.now } };
+    case 'FINISH_SECTOR': {
+      const { realm, sector, win, stars, items, page } = action;
+      let inv = state.inventory;
+      for (const [id, n] of Object.entries(items)) inv = addInv(inv, id, n);
+      let next = { ...state, inventory: inv };
+      if (!win) return next;
+      const realmProg = { ...(state.forest[realm] || {}) };
+      const firstWin = !realmProg[sector];
+      realmProg[sector] = Math.max(realmProg[sector] || 0, stars);
+      next = { ...next, forest: { ...state.forest, [realm]: realmProg } };
+      if (firstWin) {
+        next.xp += XP_RULES.sectorFirstWin(realm);
+        if (page && !next.discovered.includes(page)) {
+          next.discovered = [...next.discovered, page];
+          next.xp += XP_RULES.discovery(ITEM[page].realm);
+        } else if (page) next.gold += 50;
+      }
+      return next;
+    }
 
     case 'RESET':
       clearSave();

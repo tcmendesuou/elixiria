@@ -8,6 +8,7 @@ import Lab from './screens/Lab.jsx';
 import Floresta from './screens/Floresta.jsx';
 import Reino from './screens/Reino.jsx';
 import Partida from './screens/Partida.jsx';
+import { LevelUpModal, LetterModal } from './components/Modals.jsx';
 
 export default function App() {
   const { state } = useGame();
@@ -37,5 +38,11 @@ export default function App() {
     );
   }
 
-  return <div className="tela-jogo">{content}</div>;
+  return (
+    <div className="tela-jogo">
+      {content}
+      {started && state.onboarded && !playing && <LevelUpModal />}
+      {started && state.onboarded && !playing && <LetterModal />}
+    </div>
+  );
 }

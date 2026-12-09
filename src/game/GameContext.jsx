@@ -5,6 +5,7 @@ import { levelFromXp, XP_RULES } from '../data/levels.js';
 import { STATIONS } from '../data/stations.js';
 import { ECONOMY } from '../data/economy.js';
 import { makeOrder, orderGold, missingFor } from './orders.js';
+import { ROYAL, TRAVEL_DISCOVERIES, LAST_V1_REALM } from '../data/royal.js';
 
 const SAVE_VERSION = 1;
 export const LIVES_MAX = 5;
@@ -30,6 +31,10 @@ export function newGame() {
     ordersServed: 0,
     prosperity: { 1: 0 },
     forest: {}, // { reino: { setor: estrelas } }
+    royal: null, // Encomenda Real em andamento: { realm, step, deadline }
+    royalDone: {}, // { reino: true }
+    infinite: false, // Modo Infinito (depois do último reino da v1)
+    letter: null, // carta do mentor para mostrar
     lives: { count: 5, lastTs: Date.now() },
     labMisses: 0,
     createdAt: Date.now(),
@@ -51,6 +56,27 @@ export function canProduce(state, station, itemId, qty) {
   if (qty > cfg.batch) return 'batch';
   for (const ing of ingredientsOf(itemId)) if ((state.inventory[ing] || 0) < qty) return 'ingredients';
   return null;
+}
+
+export function realmDiscoveries(state, realm = state.realm) {
+  return state.discovered.filter((id) => ITEM[id].realm === realm && ITEM[id].type !== 'base').length;
+}
+
+// Requisitos para viajar ao próximo reino
+export function travelStatus(state) {
+  const realm = state.realm;
+  const need = TRAVEL_DISCOVERIES[realm];
+  return {
+    available: realm < LAST_V1_REALM,
+    discoveries: { have: realmDiscoveries(state), need: need || 0 },
+    prosperity: (state.prosperity[realm] || 0) >= ECONOMY.prosperityGoal,
+    royal: !!state.royalDone[realm],
+  };
+}
+
+export function canTravel(state) {
+  const s = travelStatus(state);
+  return s.available && s.discoveries.have >= s.discoveries.need && s.prosperity && s.royal;
 }
 
 function addInv(inv, id, n) {
@@ -210,6 +236,43 @@ function reducer(state, action) {
       }
       return next;
     }
+
+    case 'ROYAL_START': {
+      const cfg = ROYAL[state.realm];
+      if (!cfg || state.royal || state.royalDone[state.realm]) return state;
+      return { ...state, royal: { realm: state.realm, step: 0, deadline: action.now + cfg.hours * 3600000 } };
+    }
+    case 'ROYAL_RESTART': {
+      if (!state.royal) return state;
+      const cfg = ROYAL[state.royal.realm];
+      return { ...state, royal: { ...state.royal, deadline: action.now + cfg.hours * 3600000 } };
+    }
+    case 'ROYAL_DELIVER': {
+      const r = state.royal;
+      if (!r || action.now > r.deadline) return state;
+      const cfg = ROYAL[r.realm];
+      const items = cfg.steps[r.step];
+      if (missingFor({ items }, state.inventory).length) return state;
+      let inv = state.inventory;
+      for (const i of items) inv = addInv(inv, i.id, -i.qty);
+      const xp = state.xp + XP_RULES.royalStep(r.realm);
+      if (r.step + 1 < cfg.steps.length) return { ...state, inventory: inv, xp, royal: { ...r, step: r.step + 1 } };
+      // Última etapa: recompensa e reino concluído
+      return {
+        ...state, inventory: inv, xp, royal: null,
+        gold: state.gold + cfg.gold, crystals: state.crystals + cfg.crystals,
+        royalDone: { ...state.royalDone, [r.realm]: true },
+        infinite: r.realm >= LAST_V1_REALM ? true : state.infinite,
+        letter: r.realm >= LAST_V1_REALM ? 'infinite' : null,
+      };
+    }
+    case 'TRAVEL': {
+      if (!canTravel(state)) return state;
+      const realm = state.realm + 1;
+      return { ...state, realm, prosperity: { ...state.prosperity, [realm]: 0 }, clients: [], nextClientAt: action.now + 2000, letter: `realm${realm}` };
+    }
+    case 'CLOSE_LETTER':
+      return { ...state, letter: null };
 
     case 'RESET':
       clearSave();

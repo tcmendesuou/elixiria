@@ -8,6 +8,8 @@ import { ITEM } from '../data/recipes.js';
 import { XP_RULES } from '../data/levels.js';
 import StationPanel from './StationPanel.jsx';
 import { OrderSheet, OrdersListSheet, RewardSheet, itemLabel } from './OrderPanels.jsx';
+import RoyalPanel, { RoyalBanner } from './RoyalPanel.jsx';
+import { ECONOMY } from '../data/economy.js';
 import { t, itemName } from '../i18n/index.js';
 
 function Station({ id, size = 96, onOpen }) {
@@ -62,10 +64,13 @@ export default function Oficina() {
 
   const openOrder = panel?.kind === 'order' ? state.clients.find((c) => c.id === panel.id) : null;
   const readyCount = state.clients.filter((c) => missingFor(c, state.inventory).length === 0).length;
+  // A oficina fica mais bonita com a prosperidade do reino (3 estágios de arte)
+  const pros = (state.prosperity[state.realm] || 0) / ECONOMY.prosperityGoal;
+  const stage = pros >= 0.67 ? 3 : pros >= 0.34 ? 2 : 1;
 
   return (
     <div className="relative flex flex-col flex-grow px-3.5 pt-1 min-h-0">
-      <Art src="scenes/oficina-1.png" label="" className="absolute inset-0 w-full h-full opacity-35 !object-cover" rounded="rounded-none" />
+ <Art src={`scenes/oficina-${stage}.png`} label="" className="absolute inset-0 w-full h-full opacity-35 !object-cover" rounded="rounded-none" />
 
       <div className="relative flex justify-between items-center">
         <button type="button" className="bg-magia text-white rounded-full px-3.5 py-2 text-sm font-semibold">{t('oficina.fever')}</button>
@@ -84,6 +89,10 @@ export default function Oficina() {
         <Station id="alambique" size={88} onOpen={(id) => setPanel({ kind: 'station', id })} />
         <Station id="forja" size={88} onOpen={(id) => setPanel({ kind: 'station', id })} />
       </div>
+
+      {state.royal && (
+        <div className="relative mt-3"><RoyalBanner onOpen={() => setPanel({ kind: 'royal' })} /></div>
+      )}
 
       {/* Clientes chegando da esquerda para a direita */}
       <div className="relative flex justify-start gap-3 items-end mt-auto px-1 overflow-x-auto pt-2">
@@ -112,6 +121,7 @@ export default function Oficina() {
       {openOrder && <OrderSheet order={openOrder} onClose={() => setPanel(null)} onDeliver={askDeliver} onRefuse={refuse} />}
       {panel?.kind === 'list' && <OrdersListSheet onClose={() => setPanel(null)} onDeliver={askDeliver} onRefuse={refuse} />}
       {reward && <RewardSheet reward={reward} onCollect={collect} />}
+      {panel?.kind === 'royal' && <RoyalPanel onClose={() => setPanel(null)} />}
     </div>
   );
 }

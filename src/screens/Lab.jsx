@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Art from '../components/Art.jsx';
-import { useGame } from '../game/GameContext.jsx';
+import { useGame, canProduce, jobDuration } from '../game/GameContext.jsx';
+import { formatTime } from '../game/useNow.js';
+import Button from '../components/Button.jsx';
 import { ITEMS } from '../data/items.js';
-import { ITEM, findFusion, findProcess, discoverableNow } from '../data/recipes.js';
+import { ITEM, findFusion, findProcess, discoverableNow, ingredientsOf } from '../data/recipes.js';
 import { STATIONS } from '../data/stations.js';
 import { t, itemName } from '../i18n/index.js';
 
@@ -126,6 +128,8 @@ export default function Lab() {
         {result ? `${result.text}${resultItem ? ' ' + itemName(resultItem) : ''}` : t('lab.tapTwo')}
       </p>
 
+      {resultItem && (result.kind === 'new' || result.kind === 'known') && <ProduceBar itemId={resultItem.id} />}
+
       {/* Estações e Oráculo */}
       <div className="flex items-center gap-2 px-4 py-1.5 flex-wrap">
         <span className="text-[13px] text-texto2">{t('lab.station')}</span>
@@ -176,5 +180,51 @@ function SlotBox({ id, onClear }) {
     <button type="button" onClick={onClear} className="w-[72px] h-[72px] rounded-[18px] border-2 border-dashed border-borda flex items-center justify-center overflow-hidden">
       {it ? <Art src={`items/${it.id}.png`} label={itemName(it)} className="w-full h-full text-[11px]" rounded="rounded-[16px]" /> : <span className="text-texto2 text-xs">vazio</span>}
     </button>
+  );
+}
+
+const PREP = { caldeirao: 'no', estufa: 'na', alambique: 'no', forja: 'na' };
+
+// Produzir direto do Lab: escolhe a quantidade e manda para a estação do item
+function ProduceBar({ itemId }) {
+  const { state, dispatch } = useGame();
+  const it = ITEM[itemId];
+  const [qty, setQty] = useState(1);
+  const [sent, setSent] = useState(null);
+  if (it.type !== 'fusao' && it.type !== 'processo') return null;
+  const station = it.station;
+  const st = STATIONS[station];
+  const cfg = st.levels[state.stations[station]];
+  if (!cfg) return <p className="mx-4 mb-1 text-center text-[13px] text-texto2">{t('lab.needStation', { s: st.pt })}</p>;
+  const ings = ingredientsOf(itemId);
+  const maxByIngredients = ings.length ? Math.min(...ings.map((g) => state.inventory[g] || 0)) : Infinity;
+  const max = Math.max(1, Math.min(cfg.batch, maxByIngredients));
+  const q = Math.min(qty, max);
+  const reason = canProduce(state, station, itemId, q);
+  const go = () => {
+    dispatch({ type: 'PRODUCE', station, item: itemId, qty: q, now: Date.now() });
+    setSent(q);
+    setTimeout(() => setSent(null), 2500);
+  };
+  return (
+    <div className="mx-3 mb-1 bg-painel border border-borda rounded-2xl px-3 py-2.5 flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <span className="text-[13px] text-texto2 flex-grow">{t('lab.produceIn', { p: PREP[station], s: st.pt })} · {formatTime(jobDuration(state, station, itemId, q) / 1000)}</span>
+        <button type="button" onClick={() => setQty(Math.max(1, q - 1))} className="w-8 h-8 rounded-[10px] bg-fundo2">-</button>
+        <b className="w-6 text-center">{q}</b>
+        <button type="button" onClick={() => setQty(Math.min(max, q + 1))} className="w-8 h-8 rounded-[10px] bg-fundo2">+</button>
+        <button type="button" onClick={() => setQty(max)} className="px-2 h-8 rounded-[10px] bg-fundo2 text-xs">{t('lab.max')}</button>
+      </div>
+      {ings.length > 0 && (
+        <span className="text-xs text-texto2">{ings.map((g) => `${itemName(ITEM[g])}: ${state.inventory[g] || 0}/${q}`).join(' · ')}</span>
+      )}
+      {sent ? (
+        <p className="text-center text-sm text-verde font-semibold">{t('lab.sent', { n: sent, i: itemName(it), p: PREP[station], s: st.pt })}</p>
+      ) : (
+        <Button kind="green" className="!min-h-[44px] !text-base" disabled={!!reason} onClick={go}>
+          {reason === 'queues' ? t('lab.busy', { s: st.pt }) : reason === 'ingredients' ? t('station.missing') : t('lab.produce', { n: q, i: itemName(it) })}
+        </Button>
+      )}
+    </div>
   );
 }

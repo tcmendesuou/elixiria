@@ -97,6 +97,12 @@ export default {
   'lab.filter.silvestre': 'Silvestres',
   'lab.filter.criado': 'Criados',
   'lab.clear': 'Limpar',
+  'lab.produceIn': 'Produzir {p} {s}',
+  'lab.produce': 'Produzir {n} {i}',
+  'lab.max': 'Máx',
+  'lab.busy': '{s} ocupado: espere uma fila liberar',
+  'lab.sent': '{n} {i} {p} {s}! Vai pro estoque quando ficar pronto.',
+  'lab.needStation': 'Para produzir, construa a {s} na Oficina.',
 
   'forest.title': 'Floresta',
   'forest.nextLife': 'Vida +1 em {t}',

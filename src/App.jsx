@@ -6,6 +6,7 @@ import CloudSync, { flushCloud } from './cloud/CloudSync.jsx';
 import EmailLogin from './components/EmailLogin.jsx';
 import { useAuth, loginGoogle, logout, authErrorKey } from './cloud/auth.jsx';
 import { clearMeta } from './cloud/cloudSave.js';
+import { sfxEnabled, setSfxEnabled, unlockAudio, sfx } from './game/sfx.js';
 import Onboarding, { Abertura } from './screens/Onboarding.jsx';
 import Hud from './components/Hud.jsx';
 import NavBar from './components/NavBar.jsx';
@@ -24,6 +25,7 @@ export default function App() {
   const { user } = useAuth();
   const [menu, setMenu] = useState(false);
   const [menuMsg, setMenuMsg] = useState('');
+  const [soundOn, setSoundOn] = useState(sfxEnabled());
   const [emailOpen, setEmailOpen] = useState(false);
   const [started, setStarted] = useState(false);
   const [tab, setTab] = useState('oficina');
@@ -71,6 +73,15 @@ export default function App() {
       {journal && <Diario startTab={journal} onClose={() => setJournal(null)} />}
       {menu && (
         <Sheet title={t('menu.title')} onClose={() => { setMenu(false); setMenuMsg(''); }}>
+          {/* Sons do jogo */}
+          <button
+            type="button"
+            onClick={() => { const on = !soundOn; setSfxEnabled(on); setSoundOn(on); if (on) { unlockAudio(); sfx.tap(); } }}
+            className="flex items-center justify-between rounded-2xl bg-fundo2 border border-borda px-4 py-3"
+          >
+            <span className="font-semibold">{t('menu.sound')}</span>
+            <span className={`rounded-full px-3 py-1 text-sm font-bold ${soundOn ? 'bg-verde text-[#04261A]' : 'bg-[#2B2452] text-texto2'}`}>{soundOn ? t('menu.on') : t('menu.off')}</span>
+          </button>
           {user ? (
             <>
               {/* Conta conectada: o progresso fica salvo na nuvem */}

@@ -214,6 +214,22 @@ export function collapse(board) {
   return next;
 }
 
+// Uma jogada possível (para a dica): [[r, c], [r2, c2]] ou null
+export function findMove(board) {
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      if (!isPiece(board[r][c])) continue;
+      for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= ROWS || nc >= COLS || !isPiece(board[nr][nc])) continue;
+        if (board[r][c].s === 'rainbow' || board[nr][nc].s === 'rainbow') return [[r, c], [nr, nc]];
+        if (findRuns(swap(board, [r, c], [nr, nc])).length) return [[r, c], [nr, nc]];
+      }
+    }
+  return null;
+}
+
 export function hasMove(board) {
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++) {

@@ -1,9 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Art from '../components/Art.jsx';
 import { useGame } from '../game/GameContext.jsx';
 import {
-  COLS, createBoard, findRuns, swap, adjacent, canMove, clearStep, rainbowCells, collapse, hasMove, shuffle, isPiece, isObstacle,
+  COLS, ROWS, createBoard, findRuns, findMove, swap, adjacent, canMove, clearStep, rainbowCells, collapse, hasMove, shuffle, isPiece, isObstacle,
 } from '../game/match3.js';
+import { sfx, unlockAudio, buzz } from '../game/sfx.js';
 import { ITEM } from '../data/recipes.js';
 import { goalText } from './Floresta.jsx';
 import { t, itemName } from '../i18n/index.js';
@@ -122,6 +123,15 @@ export default function Partida({ sector, onExit }) {
   const [sparks, setSparks] = useState([]); // brilhos onde peças sumiram
   const [wand, setWand] = useState(false); // Varinha ativa: o próximo toque quebra a peça
   const boosters = state.boosters || { varinha: 0, embaralhar: 0 };
+  // Animações
+  const boardRef = useRef(null);
+  const [clearing, setClearing] = useState(() => new Set()); // peças estourando
+  const [spawn, setSpawn] = useState({}); // peças novas começam acima do tabuleiro (id → linhas acima)
+  const [drag, setDrag] = useState(null); // peça sendo arrastada { r, c, dx, dy }
+  const [combo, setCombo] = useState(null); // texto de combo { n, k }
+  const [newSpecials, setNewSpecials] = useState(() => new Set());
+  const [shaking, setShaking] = useState(false);
+  const [hint, setHint] = useState(null); // dica depois de alguns segundos parado
 
   const goal = sector.goal;
   const progress = goal.type === 'collect' ? collected : hits;
@@ -147,29 +157,84 @@ export default function Partida({ sector, onExit }) {
     }
   };
 
+  const shake = () => {
+    setShaking(true);
+    setTimeout(() => setShaking(false), 360);
+  };
+
+  // Cascata animada: estoura → especiais nascem → peças caem → novas entram por cima
   const runCascade = async (start, pivots, forced) => {
     let b = start;
     const acc = { hits: 0, collected: 0, bag: {}, crystals: 0, chest: false };
     let first = true;
+    let step = 0;
     while (true) {
       const res = clearStep(b, first ? pivots : [], first ? forced : null);
       first = false;
       if (!res) break;
       acc.collected += res.colorsCleared[targetColor];
       addDrops(res.hits, acc);
-      // brilho em cada casa que mudou
+
+      // O que estourou nesta rodada
+      const gone = new Set();
       const fx = [];
+      let fired = false;
       for (let r = 0; r < b.length; r++)
-        for (let c = 0; c < COLS; c++) if (b[r][c] && (!res.board[r][c] || res.board[r][c].id !== b[r][c].id)) fx.push({ r, c, k: `${Date.now()}-${r}-${c}` });
+        for (let c = 0; c < COLS; c++) {
+          const old = b[r][c];
+          if (old && (!res.board[r][c] || res.board[r][c].id !== old.id)) {
+            fx.push({ r, c, k: `${Date.now()}-${r}-${c}` });
+            if (isPiece(old)) {
+              gone.add(old.id);
+              if (old.s) fired = true;
+            }
+          }
+        }
+      sfx.pop(step);
+      buzz(10);
+      if (res.hits.length) sfx.crack();
+      if (fired) {
+        sfx.boom();
+        shake();
+        buzz(40);
+      }
+      if (step >= 1) setCombo({ n: step, k: Date.now() });
+      setClearing(gone);
       setSparks(fx);
+      await wait(200);
+
+      // Peças especiais que nasceram desta combinação
+      const before = new Set(b.flat().filter(Boolean).map((x) => x.id));
+      const born = res.board.flat().filter((x) => x && x.s && !before.has(x.id)).map((x) => x.id);
+      if (born.length) {
+        sfx.special();
+        setNewSpecials(new Set(born));
+      }
+      setClearing(new Set());
       setBoard(res.board);
-      await wait(170);
-      b = collapse(res.board);
-      setBoard(b);
-      await wait(170);
+      await wait(70);
+
+      // Queda: as peças descem e as novas entram por cima de cada coluna
+      const after = collapse(res.board);
+      const had = new Set(res.board.flat().filter(Boolean).map((x) => x.id));
+      const sp = {};
+      for (let c = 0; c < COLS; c++) {
+        const fresh = [];
+        for (let r = 0; r < after.length; r++) if (after[r][c] && !had.has(after[r][c].id)) fresh.push(after[r][c].id);
+        fresh.forEach((id) => (sp[id] = fresh.length));
+      }
+      setSpawn(sp);
+      setBoard(after);
+      await wait(40);
+      setSpawn({});
+      await wait(300);
+      b = after;
+      step++;
     }
     setSparks([]);
+    setNewSpecials(new Set());
     if (!hasMove(b)) {
+      sfx.shuffle();
       b = shuffle(b);
       setBoard(b);
     }
@@ -187,14 +252,18 @@ export default function Partida({ sector, onExit }) {
     let forced = null;
     if (pa.s === 'rainbow' || pb.s === 'rainbow') forced = rainbowCells(swapped, a, b2);
     else if (!findRuns(swapped).length) {
+      // Troca sem combinação: vai e volta
       setBoard(swapped);
-      await wait(150);
+      sfx.invalid();
+      await wait(230);
       setBoard(board);
+      await wait(200);
       setBusy(false);
       return;
     }
+    sfx.swap();
     setBoard(swapped);
-    await wait(120);
+    await wait(240);
     const left = moves - 1;
     setMoves(left);
     const acc = await runCascade(swapped, [a, b2], forced);
@@ -216,8 +285,10 @@ export default function Partida({ sector, onExit }) {
       return next;
     });
     const done = (goal.type === 'collect' ? newCollected : newHits) >= goal.target && newChest;
-    if (done) setPhase('won');
-    else if (left <= 0) setPhase('offer');
+    if (done) {
+      sfx.win();
+      setPhase('won');
+    } else if (left <= 0) setPhase('offer');
     setBusy(false);
   };
 
@@ -227,34 +298,78 @@ export default function Partida({ sector, onExit }) {
     setWand(false);
     setBusy(true);
     dispatch({ type: 'USE_BOOSTER', id: 'varinha' });
+    sfx.magic();
     const acc = await runCascade(board, [], [[r, c]]);
     applyResult(acc, moves);
   };
   const useShuffle = () => {
     if (busy || phase !== 'play' || boosters.embaralhar <= 0) return;
     dispatch({ type: 'USE_BOOSTER', id: 'embaralhar' });
+    sfx.shuffle();
     setBoard(shuffle(board));
   };
 
-  const onDown = (r, c, e) => {
-    if (wand) return;
-    pointer.current = { r, c, x: e.clientX, y: e.clientY };
+  // Toque e arraste: a peça acompanha o dedo e troca ao passar de meia casa
+  const cellAt = (e) => {
+    const rect = boardRef.current.getBoundingClientRect();
+    const w = rect.width / COLS;
+    const h = rect.height / ROWS;
+    return { r: Math.floor((e.clientY - rect.top) / h), c: Math.floor((e.clientX - rect.left) / w), w, h };
   };
-  const onUp = (r, c, e) => {
-    if (wand) { useWand(r, c); return; }
+  const inside = (r, c) => r >= 0 && c >= 0 && r < ROWS && c < COLS;
+
+  const onDown = (e) => {
+    unlockAudio();
+    setHint(null);
+    if (phase !== 'play') return;
+    const p = cellAt(e);
+    if (!inside(p.r, p.c)) return;
+    if (wand) {
+      useWand(p.r, p.c);
+      return;
+    }
+    if (busy || !isPiece(board[p.r][p.c])) return;
+    pointer.current = { ...p, x: e.clientX, y: e.clientY };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignora */ }
+  };
+  const onMove = (e) => {
     const p = pointer.current;
-    pointer.current = null;
     if (!p) return;
     const dx = e.clientX - p.x;
     const dy = e.clientY - p.y;
-    if (Math.abs(dx) > 18 || Math.abs(dy) > 18) {
-      const to = Math.abs(dx) > Math.abs(dy) ? [p.r, p.c + Math.sign(dx)] : [p.r + Math.sign(dy), p.c];
-      if (to[0] >= 0 && to[1] >= 0 && to[0] < board.length && to[1] < COLS) trySwap([p.r, p.c], to);
-      return;
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+    const horiz = Math.abs(dx) > Math.abs(dy);
+    const d = horiz ? Math.max(-p.w, Math.min(p.w, dx)) : Math.max(-p.h, Math.min(p.h, dy));
+    setDrag({ r: p.r, c: p.c, dx: horiz ? d : 0, dy: horiz ? 0 : d });
+    if (Math.abs(d) > (horiz ? p.w : p.h) * 0.45) {
+      pointer.current = null;
+      setDrag(null);
+      const to = horiz ? [p.r, p.c + Math.sign(dx)] : [p.r + Math.sign(dy), p.c];
+      if (inside(to[0], to[1])) trySwap([p.r, p.c], to);
     }
-    if (selected && (selected[0] !== r || selected[1] !== c)) trySwap(selected, [r, c]);
-    else setSelected(selected ? null : [r, c]);
   };
+  const onUp = (e) => {
+    const p = pointer.current;
+    pointer.current = null;
+    setDrag(null);
+    if (!p) return;
+    const moved = Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10;
+    if (moved) return;
+    // Toque: seleciona e toca na vizinha para trocar
+    if (selected && (selected[0] !== p.r || selected[1] !== p.c)) trySwap(selected, [p.r, p.c]);
+    else {
+      sfx.tap();
+      setSelected(selected ? null : [p.r, p.c]);
+    }
+  };
+
+  // Dica: depois de 6 s parado, uma jogada possível pulsa
+  useEffect(() => {
+    if (busy || phase !== 'play' || wand) return undefined;
+    const id = setTimeout(() => setHint(findMove(board)), 6000);
+    return () => clearTimeout(id);
+  }, [board, busy, phase, wand]);
+  const hintIds = new Set(hint ? hint.map(([r, c]) => board[r]?.[c]?.id).filter(Boolean) : []);
 
   const stars = moves / sector.moves >= 0.33 ? 3 : moves / sector.moves >= 0.15 ? 2 : 1;
   const finalBag = (half) => {
@@ -274,6 +389,7 @@ export default function Partida({ sector, onExit }) {
     onExit();
   };
   const giveUp = () => {
+    sfx.lose();
     if (!sector.freeLife) dispatch({ type: 'LOSE_LIFE', now: Date.now() });
     dispatch({ type: 'FINISH_SECTOR', realm, sector: sector.sector, win: false, items: finalBag(true) });
     setPhase('lost');
@@ -341,35 +457,71 @@ export default function Partida({ sector, onExit }) {
       </div>
 
       {/* Tabuleiro */}
-      <div className={`relative mx-2.5 my-1 rounded-[20px] border-[3px] p-1.5 bg-[#1E0F26ee] shadow-[0_0_0_2px_#5A3418,0_6px_16px_rgba(0,0,0,0.5)] ${wand ? 'border-ouro' : 'border-[#C98A3A]'}`}>
-        <div className="grid grid-cols-7 gap-[3px] touch-none">
+      <div className={`relative mx-2.5 my-1 rounded-[20px] border-[3px] p-1.5 bg-[#1E0F26ee] shadow-[0_0_0_2px_#5A3418,0_6px_16px_rgba(0,0,0,0.5)] ${wand ? 'border-ouro' : 'border-[#C98A3A]'} ${shaking ? 'anim-tabuleiro' : ''}`}>
+        <div
+          ref={boardRef}
+          className="relative w-full touch-none select-none overflow-hidden rounded-[12px]"
+          style={{ aspectRatio: `${COLS} / ${ROWS}` }}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+        >
+          {/* Casas do tabuleiro */}
+          <div className="absolute inset-0 grid grid-cols-7 grid-rows-9 gap-[3px] pointer-events-none">
+            {Array.from({ length: COLS * ROWS }, (_, k) => <div key={k} className="rounded-[9px] bg-[#2E1A3A]" />)}
+          </div>
+          {/* Peças (cada uma desliza para a sua casa) */}
           {board.map((row, r) =>
-            row.map((cell, c) => (
-              <div
-                key={cell ? cell.id : `e${r}-${c}`}
-                className="relative rounded-[9px] bg-[#2E1A3A]"
-                onPointerDown={(e) => isPiece(cell) && onDown(r, c, e)}
-                onPointerUp={(e) => onUp(r, c, e)}
-              >
-                <PieceView cell={cell} obstacle={sector.obstacle} selected={selected && selected[0] === r && selected[1] === c} />
-              </div>
-            ))
+            row.map((cell, c) => {
+              if (!cell) return null;
+              const dragging = drag && drag.r === r && drag.c === c;
+              const up = spawn[cell.id] || 0;
+              const anim = clearing.has(cell.id) ? 'anim-sumir' : newSpecials.has(cell.id) ? 'anim-nascer' : hintIds.has(cell.id) ? 'anim-dica' : '';
+              return (
+                <div
+                  key={cell.id}
+                  className="absolute left-0 top-0 p-[1.5px] pointer-events-none"
+                  style={{
+                    width: `${100 / COLS}%`,
+                    height: `${100 / ROWS}%`,
+                    transform: `translate(calc(${c * 100}% + ${dragging ? drag.dx : 0}px), calc(${(r - up) * 100}% + ${dragging ? drag.dy : 0}px))`,
+                    transition: dragging || up ? 'none' : 'transform 280ms cubic-bezier(.34,1.25,.64,1)',
+                    zIndex: dragging ? 5 : 1,
+                  }}
+                >
+                  <div className={`w-full h-full ${anim}`}>
+                    <PieceView cell={cell} obstacle={sector.obstacle} selected={selected && selected[0] === r && selected[1] === c} />
+                  </div>
+                </div>
+              );
+            })
+          )}
+          {/* Brilhos das peças que sumiram */}
+          {sparks.map((f) => (
+            <span
+              key={f.k}
+              className="absolute pointer-events-none anim-brilho rounded-full z-10"
+              style={{
+                left: `${(f.c * 100) / COLS}%`,
+                top: `${(f.r * 100) / ROWS}%`,
+                width: `${100 / COLS}%`,
+                height: `${100 / ROWS}%`,
+                background: 'radial-gradient(circle, #FFF8D6 0%, #FFD45Ccc 35%, #FF9F1C55 60%, transparent 72%)',
+              }}
+            />
+          ))}
+          {/* Texto de combo */}
+          {combo && (
+            <span
+              key={combo.k}
+              className="absolute left-1/2 top-1/2 z-20 pointer-events-none anim-combo whitespace-nowrap text-[34px] font-black text-[#FFE27A]"
+              style={{ WebkitTextStroke: '2px #5A1E6A', textShadow: '0 4px 0 #3A1050, 0 0 18px rgba(255,200,80,0.8)' }}
+            >
+              {t(`match.combo.${Math.min(combo.n, 5)}`)}
+            </span>
           )}
         </div>
-        {/* Brilhos das peças que sumiram */}
-        {sparks.map((f) => (
-          <span
-            key={f.k}
-            className="absolute pointer-events-none anim-brilho rounded-full"
-            style={{
-              left: `calc(6px + ${f.c} * (100% - 12px) / 7)`,
-              top: `calc(6px + ${f.r} * (100% - 12px) / 9)`,
-              width: 'calc((100% - 12px) / 7)',
-              aspectRatio: '1',
-              background: 'radial-gradient(circle, #FFF8D6 0%, #FFD45Ccc 35%, #FF9F1C55 60%, transparent 72%)',
-            }}
-          />
-        ))}
       </div>
 
       {/* Achados nesta partida */}

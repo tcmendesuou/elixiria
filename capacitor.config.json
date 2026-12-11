@@ -1,0 +1,8 @@
+{
+  "appId": "com.elixiria.app",
+  "appName": "Elixiria",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0B0818"
+  }
+}

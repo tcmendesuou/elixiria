@@ -48,3 +48,15 @@ html, body, #root {
 /* Brilho quando uma peça some no match-3 */
 @keyframes brilho { 0% { transform: scale(.4); opacity: 1 } 100% { transform: scale(1.5); opacity: 0 } }
 .anim-brilho { animation: brilho .35s ease-out forwards; }
+
+/* Match-3: peça sumindo, peça especial nova, dica, texto de combo */
+@keyframes sumir { 0% { transform: scale(1); opacity: 1 } 40% { transform: scale(1.25); opacity: 1 } 100% { transform: scale(0); opacity: 0 } }
+.anim-sumir { animation: sumir .2s ease-in forwards; }
+@keyframes nascer { 0% { transform: scale(.2) rotate(-30deg) } 60% { transform: scale(1.35) rotate(8deg) } 100% { transform: scale(1) rotate(0) } }
+.anim-nascer { animation: nascer .45s ease-out; filter: drop-shadow(0 0 8px #FFE27A); }
+@keyframes dica { 0%,100% { transform: scale(1) } 50% { transform: scale(1.15) } }
+.anim-dica { animation: dica .7s ease-in-out infinite; }
+@keyframes combo { 0% { transform: translate(-50%, 20%) scale(.4); opacity: 0 } 25% { transform: translate(-50%, -50%) scale(1.15); opacity: 1 } 75% { transform: translate(-50%, -60%) scale(1); opacity: 1 } 100% { transform: translate(-50%, -110%) scale(.9); opacity: 0 } }
+.anim-combo { animation: combo 1s ease-out forwards; }
+@keyframes tabuleiro-tremer { 0%,100% { transform: translate(0,0) } 20% { transform: translate(-4px,2px) } 40% { transform: translate(4px,-2px) } 60% { transform: translate(-3px,-1px) } 80% { transform: translate(3px,1px) } }
+.anim-tabuleiro { animation: tabuleiro-tremer .35s; }

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Elixiria</string>
+    <string name="title_activity_main">Elixiria</string>
+    <string name="package_name">com.elixiria.app</string>
+    <string name="custom_url_scheme">com.elixiria.app</string>
+</resources>

@@ -228,6 +228,8 @@ export default {
   'reino.here': 'Você está aqui',
   'reino.locked': 'Trancado',
   'reino.soon': 'Em breve',
+  'reino.more': 'Mais reinos',
+  'reino.stage': 'Vila nível {n}',
   'reino.reset': 'Apagar progresso (teste)',
 
   // Etapa 5 — Diário (daily, missões, coleções) e Febre da Loja

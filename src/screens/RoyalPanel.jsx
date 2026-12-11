@@ -22,13 +22,19 @@ export function RoyalBanner({ onOpen }) {
   else sub = t('royal.progress', { s: r.step + 1, t: formatTime((r.deadline - now) / 1000) });
   const ready = r && now <= r.deadline && missingFor({ items: cfg.steps[r.step] }, state.inventory).length === 0;
   return (
-    <button type="button" onClick={onOpen} className="w-full bg-painel border-[1.5px] border-ouro2 rounded-[18px] px-3.5 py-2.5 flex items-center gap-2.5 text-left">
-      <Art src={`clients/${cfg.client}.png`} label={cfg.clientName} className="w-11 h-11 text-[9px] shrink-0" rounded="rounded-full" />
+    <button
+      type="button"
+      onClick={onOpen}
+      className="relative w-full rounded-[18px] border-2 border-ouro bg-gradient-to-b from-[#5A2A60] to-[#3A1540] pl-2 pr-2.5 py-2 flex items-center gap-2.5 text-left shadow-[0_0_10px_rgba(251,191,36,0.25)]"
+    >
+      <Art src={`clients/${cfg.client}.png`} label={cfg.clientName} className="w-[60px] h-[56px] text-[9px] shrink-0" rounded="rounded-xl" />
       <div className="flex flex-col flex-grow min-w-0">
-        <span className="text-[15px] font-bold">{t('royal.title')}</span>
-        <span className="text-[13px] text-texto2 truncate">{sub}</span>
+        <span className="text-[12px] font-bold text-ouro leading-tight">{cfg.clientName}</span>
+        <span className="text-[16px] font-black text-white leading-tight">{t('royal.title')}</span>
+        <span className="text-[12px] text-[#E4DEFF] truncate">{cfg.story} · {sub}</span>
       </div>
-      {ready && <span className="w-3.5 h-3.5 rounded-full bg-verde shrink-0" aria-label={t('order.ready')} />}
+      <img src="/assets/ui/pagina-grimorio.webp" alt="" draggable={false} className="w-[42px] h-auto shrink-0" />
+      {ready && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-verde border-2 border-white" aria-label={t('order.ready')} />}
     </button>
   );
 }

@@ -11,16 +11,43 @@ import { t, itemName } from '../i18n/index.js';
 const ORACLE_GOLD = 200;
 const FILTERS = ['all', 'base', 'silvestre', 'criado'];
 
+// Cores do pergaminho (arte do Lab)
+const PARCH = 'linear-gradient(180deg,#F7E4B8 0%,#EBC98F 100%)';
+
 function ItemCard({ item, count, onTap, selected }) {
-  const qty = item.type === 'base' ? '∞' : count || 0;
+  const qty = item.type === 'base' ? null : count || 0;
   return (
-    <button type="button" onClick={onTap} className="flex flex-col items-center gap-1 min-w-0">
-      <div className={`relative w-full aspect-square rounded-[14px] ${selected ? 'ring-2 ring-ouro' : ''}`}>
-        <Art src={`items/${item.id}.png`} label={itemName(item)} className="w-full h-full text-[10px]" rounded="rounded-[14px]" />
-        <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full bg-noite border border-borda text-[11px] font-semibold flex items-center justify-center">{qty}</span>
-      </div>
-      <span className="text-xs truncate w-full text-center">{itemName(item)}</span>
+    <button
+      type="button"
+      onClick={onTap}
+      className={`relative flex flex-col items-center justify-end aspect-[110/128] rounded-[12px] border-2 pb-1 px-0.5 min-w-0 shadow-[0_2px_0_#8B5A2B] active:scale-95 transition-transform ${
+        selected ? 'border-ouro ring-2 ring-ouro' : 'border-[#B07A3C]'
+      }`}
+      style={{ background: PARCH }}
+    >
+      <Art src={`items/${item.id}.png`} label="" className="absolute left-[12%] right-[12%] top-[7%] w-[76%] h-[58%] text-[9px]" rounded="rounded-lg" />
+      <span className="relative text-[11px] font-bold text-[#6B2A7A] leading-tight text-center truncate w-full">
+        {itemName(item)}
+        {qty !== null && qty > 1 ? ` ×${qty}` : ''}
+      </span>
+      {qty === 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#B07A3C]" aria-label="sem estoque" />}
     </button>
+  );
+}
+
+// Item ainda não descoberto do reino: cadeado
+function LockedCard() {
+  return (
+    <div
+      className="flex flex-col items-center justify-end aspect-[110/128] rounded-[12px] border-2 border-[#8B5A2B] pb-1 shadow-[0_2px_0_#6B4220]"
+      style={{ background: 'linear-gradient(180deg,#C99A5E 0%,#A8763F 100%)' }}
+      aria-label="Item ainda não descoberto"
+    >
+      <svg viewBox="0 0 24 24" className="w-[44%] mb-auto mt-[18%]" fill="#6B4220" aria-hidden="true">
+        <path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Zm3 4a1.5 1.5 0 0 0-.75 2.8V18h1.5v-1.2A1.5 1.5 0 0 0 12 14Z" />
+      </svg>
+      <span className="text-[11px] font-bold text-[#4A2A0E]">???</span>
+    </div>
   );
 }
 
@@ -37,12 +64,13 @@ export default function Lab() {
   const discovered = state.discovered;
 
   const list = useMemo(() => {
-    return ITEMS.filter((it) => discovered.includes(it.id)).filter((it) => {
+    // Mostra o que já foi descoberto e também o que está no estoque (ex.: silvestres da floresta)
+    return ITEMS.filter((it) => discovered.includes(it.id) || (state.inventory[it.id] || 0) > 0).filter((it) => {
       if (filter === 'all') return true;
       if (filter === 'criado') return it.type === 'fusao' || it.type === 'processo';
       return it.type === filter;
     });
-  }, [discovered, filter]);
+  }, [discovered, filter, state.inventory]);
 
   const finish = (found) => {
     if (!found) {
@@ -100,74 +128,105 @@ export default function Lab() {
   };
 
   const resultItem = result?.id ? ITEM[result.id] : null;
+  // Na aba Todos, os itens que faltam descobrir no reino aparecem com cadeado
+  const lockedCount = filter === 'all' ? realmItems.filter((it) => !discovered.includes(it.id) && !((state.inventory[it.id] || 0) > 0)).length : 0;
 
   return (
-    <div className="flex flex-col flex-grow min-h-0">
-      <div className="px-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t('lab.title')}</h1>
-        <span className="text-sm text-texto2">{t('lab.count', { a: discovered.filter((id) => ITEM[id].realm <= state.realm).length, b: realmItems.length })}</span>
+    <div className="relative flex flex-col flex-grow min-h-0">
+      {/* Fundo do laboratório */}
+      <img src="/assets/scenes/lab.webp" alt="" draggable={false} className="absolute inset-x-0 top-0 w-full h-[58%] object-cover pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-[58%] bg-gradient-to-b from-[#0B081844] via-[#0B081822] to-[#0B0818] pointer-events-none" />
+
+      <div className="relative px-3 pt-1 flex items-center justify-between gap-2">
+        <Art src="ui/titulo-lab.png" label={t('lab.title')} className="h-[46px] w-auto" />
+        <span className="rounded-full border-2 border-[#C98A3A] bg-gradient-to-b from-[#4A2A18] to-[#2E1A10] text-[#F7E4B8] text-sm font-bold px-3 py-1 shadow">
+          {t('lab.count', { a: discovered.filter((id) => ITEM[id].realm <= state.realm).length, b: realmItems.length })}
+        </span>
       </div>
 
       {/* Mesa de mistura */}
-      <div className="flex items-center justify-center gap-2.5 pt-3 pb-1 px-4">
+      <div className="relative flex items-center justify-center gap-1.5 pt-2 px-3">
         <SlotBox id={a} onClear={() => setA(null)} />
-        <span className="text-2xl text-texto2">+</span>
+        <span className="text-3xl font-black text-ouro drop-shadow-[0_2px_0_#7A4A10]">+</span>
         <SlotBox id={b} onClear={() => setB(null)} />
-        <span className="text-2xl text-texto2">=</span>
-        <div className={`flex flex-col items-center gap-1 w-[92px] ${shake ? 'anim-tremer' : ''}`}>
-          {resultItem ? (
-            <div className={result.kind === 'new' ? 'anim-pulo' : ''}>
-              <Art src={`items/${resultItem.id}.png`} label={itemName(resultItem)} className="w-[88px] h-[88px] border-[2.5px] border-ouro" rounded="rounded-full" />
+        <span className="text-3xl font-black text-ouro drop-shadow-[0_2px_0_#7A4A10]">=</span>
+        <div className={`relative w-[112px] h-[82px] flex items-center justify-center ${shake ? 'anim-tremer' : ''}`}>
+          <img
+            src={`/assets/ui/${result?.kind === 'new' ? 'lab-slot-brilho' : 'lab-slot'}.webp`}
+            alt=""
+            draggable={false}
+            className={`absolute pointer-events-none ${result?.kind === 'new' ? 'w-[112px] h-[82px] object-fill' : 'w-[74px] h-[70px]'}`}
+          />
+          {resultItem && (
+            <div className={`relative w-[52px] h-[52px] ${result.kind === 'new' ? 'anim-pulo' : ''}`}>
+              <Art src={`items/${resultItem.id}.png`} label={itemName(resultItem)} className="w-full h-full text-[10px]" rounded="rounded-lg" />
             </div>
-          ) : (
-            <Art src="stations/caldeirao-pesquisa.png" label="Caldeirão de pesquisa" className="w-[88px] h-[88px]" rounded="rounded-full" />
+          )}
+          {result?.kind === 'new' && (
+            <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-gradient-to-b from-[#9B1C3A] to-[#6B0F26] border border-ouro text-[#FFE9B0] text-[11px] font-bold px-2 py-0.5 shadow">
+              {t('lab.new')}
+            </span>
           )}
         </div>
       </div>
-      <p className={`text-center text-sm min-h-[20px] px-4 ${result?.kind === 'new' ? 'text-ouro font-semibold' : 'text-texto2'}`}>
-        {result ? `${result.text}${resultItem ? ' ' + itemName(resultItem) : ''}` : t('lab.tapTwo')}
+      <p className={`relative text-center text-sm min-h-[20px] px-4 pt-4 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${result?.kind === 'new' ? 'text-ouro font-semibold' : 'text-[#E4DEFF]'}`}>
+        {result ? (result.kind === 'new' ? itemName(resultItem) : `${result.text}${resultItem ? ' ' + itemName(resultItem) : ''}`) : ''}
       </p>
 
-      {resultItem && (result.kind === 'new' || result.kind === 'known') && <ProduceBar itemId={resultItem.id} />}
+      {resultItem && (result.kind === 'new' || result.kind === 'known') && <div className="relative mt-1"><ProduceBar itemId={resultItem.id} /></div>}
 
       {/* Estações e Oráculo */}
-      <div className="flex items-center gap-2 px-4 py-1.5 flex-wrap">
-        <span className="text-[13px] text-texto2">{t('lab.station')}</span>
-        {['caldeirao', 'estufa', 'alambique'].map((s) => (
+      <div className="relative flex items-center gap-1.5 px-3 py-1.5 flex-wrap">
+        <span className="text-[13px] text-[#E4DEFF] drop-shadow">{t('lab.station')}</span>
+        {['caldeirao', 'estufa', 'alambique'].filter((s2) => built.includes(s2)).map((s2) => (
           <button
-            key={s}
+            key={s2}
             type="button"
-            onClick={() => tapStation(s)}
-            disabled={!built.includes(s)}
-            className="bg-painel border border-borda rounded-full px-2.5 py-1.5 text-[13px] disabled:opacity-40"
+            onClick={() => tapStation(s2)}
+            disabled={!built.includes(s2)}
+            className="rounded-full border-2 border-[#7A3A7A] bg-gradient-to-b from-[#5A2560] to-[#3A1540] text-[#F3E0FF] px-3 py-1 text-[13px] font-semibold shadow disabled:opacity-40"
           >
-            {STATIONS[s].pt}
+            {STATIONS[s2].pt}
           </button>
         ))}
-        <button type="button" onClick={clear} className="text-[13px] text-texto2 underline">{t('lab.clear')}</button>
-        <button type="button" onClick={oracle} className="ml-auto bg-ouro text-[#3A2600] rounded-full px-3 py-1.5 text-[13px] font-semibold">
+        <button
+          type="button"
+          onClick={oracle}
+          className="ml-auto rounded-full border-2 border-[#A86A10] bg-gradient-to-b from-[#FFD45C] to-[#F2A81D] text-[#5A1E6A] px-3 py-1 text-[13px] font-bold shadow"
+        >
           {t('lab.oracle')} {state.hints > 0 ? `(${state.hints})` : ''}
         </button>
       </div>
 
-      {/* Estoque / Grimório */}
-      <div className="mx-3 mt-1 mb-2 bg-painel border border-borda rounded-[20px] p-3 flex flex-col gap-2.5 flex-grow min-h-0">
-        <div className="flex gap-1.5 text-[13px] font-semibold">
+      {/* Estoque / Grimório no pergaminho */}
+      <div
+        className="relative mx-2.5 mt-1 mb-2 rounded-[20px] border-[3px] border-[#8B5A2B] p-2.5 flex flex-col gap-2 flex-grow min-h-0 shadow-[inset_0_0_18px_rgba(120,70,20,0.35)]"
+        style={{ background: 'linear-gradient(180deg,#EBC992 0%,#DDB273 100%)' }}
+      >
+        <div className="flex gap-1 p-1 rounded-full bg-[#5A3418] border border-[#3A2010] text-[13px] font-bold self-start max-w-full overflow-x-auto">
           {FILTERS.map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={`rounded-full px-3 py-1.5 ${filter === f ? 'bg-ouro text-[#3A2600]' : 'bg-fundo2'}`}
+              className={`rounded-full px-3 py-1 whitespace-nowrap ${filter === f ? 'bg-gradient-to-b from-[#FFD45C] to-[#F2A81D] text-[#4A2A0E]' : 'text-[#F7E4B8]'}`}
             >
               {t(`lab.filter.${f}`)}
             </button>
           ))}
+          {(a || b) && (
+            <button type="button" onClick={clear} className="rounded-full px-3 py-1 text-[#F7E4B8] underline whitespace-nowrap">{t('lab.clear')}</button>
+          )}
         </div>
-        <div className="grid grid-cols-5 gap-2 overflow-y-auto pr-1 pt-1">
+        <div className="grid grid-cols-5 gap-1.5 overflow-y-auto pr-0.5 pb-1">
           {list.map((it) => (
             <ItemCard key={it.id} item={it} count={state.inventory[it.id]} selected={a === it.id || b === it.id} onTap={() => tapItem(it.id)} />
           ))}
+          {Array.from({ length: lockedCount }, (_, k) => <LockedCard key={`l${k}`} />)}
+        </div>
+        <div className="flex items-center gap-2 rounded-xl border border-[#C99A5E] bg-[#F7E4B8] px-2.5 py-1.5">
+          <span className="w-6 h-6 shrink-0 rounded-full bg-[#B07A3C] text-[#F7E4B8] font-bold flex items-center justify-center text-sm">i</span>
+          <span className="text-[12px] leading-tight text-[#4A2A0E]">{t('lab.tapTwo')}</span>
         </div>
       </div>
     </div>
@@ -177,8 +236,9 @@ export default function Lab() {
 function SlotBox({ id, onClear }) {
   const it = id ? ITEM[id] : null;
   return (
-    <button type="button" onClick={onClear} className="w-[72px] h-[72px] rounded-[18px] border-2 border-dashed border-borda flex items-center justify-center overflow-hidden">
-      {it ? <Art src={`items/${it.id}.png`} label={itemName(it)} className="w-full h-full text-[11px]" rounded="rounded-[16px]" /> : <span className="text-texto2 text-xs">vazio</span>}
+    <button type="button" onClick={onClear} aria-label={it ? itemName(it) : 'Espaço vazio'} className="relative w-[74px] h-[70px] flex items-center justify-center shrink-0">
+      <img src="/assets/ui/lab-slot.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full pointer-events-none" />
+      {it && <Art src={`items/${it.id}.png`} label={itemName(it)} className="relative w-[50px] h-[50px] text-[10px]" rounded="rounded-lg" />}
     </button>
   );
 }

@@ -131,7 +131,7 @@ export default {
   'lab.nothing': 'Nada aconteceu...',
   'lab.almost': 'Um dos ingredientes reagiu, mas falta o par certo...',
   'lab.lockedRealm': 'Esse segredo pertence a outro reino',
-  'lab.station': 'Testar numa estação:',
+  'lab.station': 'Testar em:',
   'lab.oracle': 'Oráculo',
   'lab.oracleHint': 'Dica: tente {a} + {b}',
   'lab.oracleProcess': 'Dica: coloque {a} na {s}',

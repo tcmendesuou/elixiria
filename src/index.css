@@ -44,3 +44,7 @@ html, body, #root {
 
 @keyframes tremer { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
 .anim-tremer { animation: tremer .3s; }
+
+/* Brilho quando uma peça some no match-3 */
+@keyframes brilho { 0% { transform: scale(.4); opacity: 1 } 100% { transform: scale(1.5); opacity: 0 } }
+.anim-brilho { animation: brilho .35s ease-out forwards; }

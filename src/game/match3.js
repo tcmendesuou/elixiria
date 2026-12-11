@@ -28,11 +28,11 @@ export function createBoard(goal) {
   spots.sort(() => Math.random() - 0.5);
   layers.forEach((l, i) => {
     const [r, c] = spots[i];
-    board[r][c] = { ob: Math.min(l, 3), chest: false, id: nextId() };
+    board[r][c] = { ob: Math.min(l, 3), max: Math.min(l, 3), chest: false, id: nextId() };
   });
   if (goal.chest) {
     const [r, c] = spots[cellsCount];
-    board[r][c] = { ob: 2, chest: true, id: nextId() };
+    board[r][c] = { ob: 2, max: 2, chest: true, id: nextId() };
   }
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++) {
@@ -121,6 +121,8 @@ export function clearStep(board, pivots = [], forced = null) {
 
   // Expande os especiais atingidos (podem disparar em cadeia)
   const hitObstacles = new Map(); // key → golpes
+  // Varinha: obstáculo tocado leva um golpe direto
+  if (forced) forced.forEach(([r, c]) => isObstacle(board[r][c]) && hitObstacles.set(key(r, c), 1));
   const queue = [...toClear];
   const seen = new Set();
   while (queue.length) {

@@ -43,6 +43,7 @@ export function newGame() {
     missions: { day: '', list: [], bonus: false }, // missões do dia
     collections: [], // coleções já resgatadas
     fever: { until: 0, offerUntil: 0, nextOfferAt: 0 }, // Febre da Loja
+    boosters: { varinha: 3, embaralhar: 3 }, // ajudas da floresta (presente inicial)
     createdAt: Date.now(),
   };
 }
@@ -284,6 +285,11 @@ function reducer(state, action) {
       const lv = state.lives;
       if (lv.count <= 0) return state;
       return { ...state, lives: { count: lv.count - 1, lastTs: lv.count >= LIVES_MAX ? action.now : lv.lastTs } };
+    }
+    case 'USE_BOOSTER': {
+      const n = state.boosters?.[action.id] || 0;
+      if (n <= 0) return state;
+      return { ...state, boosters: { ...state.boosters, [action.id]: n - 1 } };
     }
     case 'GAIN_LIFE':
       return { ...state, lives: { ...state.lives, count: Math.min(LIVES_MAX, state.lives.count + 1) } };

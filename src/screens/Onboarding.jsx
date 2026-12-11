@@ -27,10 +27,10 @@ export function Abertura({ onStart }) {
     <div className="flex flex-col flex-grow relative" style={{ containerType: 'inline-size' }}>
       <img src={A('scenes/abertura.webp')} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: '10% 50%' }} draggable={false} />
       <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0B0818ee] to-transparent" />
-      <div className="relative flex justify-center pt-[6%] px-[8%]">
+      <div className="relative flex justify-center px-[8%]" style={{ paddingTop: 'calc(var(--sat) + 9%)' }}>
         <img src={A('ui/logo.webp')} alt="Elixiria" className="w-full max-w-[360px] drop-shadow-2xl" draggable={false} />
       </div>
-      <div className="relative mt-auto px-[10%] pb-12 flex flex-col items-center gap-3">
+      <div className="relative mt-auto px-[10%] flex flex-col items-center gap-3" style={{ paddingBottom: 'calc(var(--sab) + 48px)' }}>
         <ArtButton onClick={onStart} className="w-full max-w-[340px]">{t('start.tap')}</ArtButton>
         <p className="text-center text-[13px] text-[#E4DEFF] drop-shadow">{t('start.returning')}</p>
       </div>
@@ -65,11 +65,11 @@ function Entrar({ onNext }) {
     <div className="flex flex-col flex-grow relative">
       <img src={A('scenes/login.webp')} alt="" className="absolute inset-0 w-full h-full object-cover" draggable={false} />
       <div className="absolute inset-0 bg-gradient-to-b from-[#0B081899] via-transparent to-[#0B0818dd]" />
-      <div className="relative pt-14 px-7 flex flex-col gap-2 items-center text-center">
+      <div className="relative px-7 flex flex-col gap-2 items-center text-center" style={{ paddingTop: 'calc(var(--sat) + 56px)' }}>
         <h1 className="text-3xl font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{t('login.title')}</h1>
         <p className="text-base text-[#E4DEFF] leading-snug drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{t('login.text')}</p>
       </div>
-      <div className="relative mt-auto px-6 pb-10 flex flex-col items-center gap-2">
+      <div className="relative mt-auto px-6 flex flex-col items-center gap-2" style={{ paddingBottom: 'calc(var(--sab) + 40px)' }}>
         {msg && <p className="text-center text-sm text-ouro bg-[#0B0818cc] rounded-xl px-3 py-1.5">{msg}</p>}
         <ImgBtn src="ui/btn-google.webp" label={t('login.google')} onClick={google} />
         <ImgBtn src="ui/btn-email.webp" label={t('login.email')} onClick={() => setEmailOpen(true)} />
@@ -109,8 +109,14 @@ function Personagem({ onNext }) {
               type="button"
               disabled={!ok}
               onClick={() => dispatch({ type: 'SET_CHARACTER', character: n })}
-              className={`w-full h-full flex flex-col items-center justify-center p-[7%] rounded-[8%] ${ok && sel === n ? 'ring-4 ring-ouro shadow-[0_0_14px_rgba(251,191,36,0.9)]' : ''}`}
+              className={`relative w-full h-full flex flex-col items-center justify-center p-[7%] rounded-[8%] transition ${
+                ok && sel === n ? 'anim-selecao scale-[1.04]' : ok ? 'brightness-[.7] saturate-[.8]' : ''
+              }`}
             >
+              {/* Escolhido: moldura dourada brilhando e selo de ✓ */}
+              {ok && sel === n && (
+                <span className="absolute -top-[6%] -right-[6%] z-10 w-[24%] aspect-square rounded-full bg-verde border-[3px] border-white text-[#04261A] font-black text-[5cqw] flex items-center justify-center shadow-lg">✓</span>
+              )}
               {ok ? (
                 <img src={A(`characters/aprendiz-${n}/retrato.webp`)} alt={t('char.name', { n })} className="w-[96%] h-[96%] object-contain" draggable={false} />
               ) : (

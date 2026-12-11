@@ -32,7 +32,7 @@ export default function FeverOffer() {
   }
 
   return (
-    <div className="absolute left-3 right-3 top-[74px] z-20 anim-pulo">
+    <div className="absolute left-3 right-3 z-20 anim-pulo" style={{ top: 'calc(var(--sat) + 74px)' }}>
       <div className="rounded-3xl bg-gradient-to-br from-[#FF8A3D] to-[#C2410C] border-2 border-ouro shadow-2xl p-4 flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
           <h3 className="text-2xl font-bold text-white flex-grow drop-shadow">{t('fever.title')}</h3>

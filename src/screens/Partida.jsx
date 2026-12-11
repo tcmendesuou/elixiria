@@ -424,7 +424,7 @@ export default function Partida({ sector, onExit }) {
       <div className="absolute inset-0 bg-[#0B081866] pointer-events-none" />
 
       {/* Título: floresta e setor */}
-      <div className="relative flex flex-col items-center pt-3">
+      <div className="relative flex flex-col items-center" style={{ paddingTop: 'calc(var(--sat) + 12px)' }}>
         <div className="relative h-[44px] flex items-center justify-center px-6" style={{ minWidth: 220 }}>
           <img src="/assets/ui/placa-madeira.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
           <span className="relative text-[19px] font-bold text-[#FBE7B5] drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]">{forestName}</span>
@@ -544,7 +544,7 @@ export default function Partida({ sector, onExit }) {
       </div>
 
       {/* Ajudas */}
-      <div className="relative flex gap-3 px-3 pt-3 pb-3">
+      <div className="relative flex gap-3 px-3 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
         <BoosterButton icon="varinha" label={t('match.wand')} count={boosters.varinha} active={wand} onClick={() => setWand(!wand)} />
         <BoosterButton icon="embaralhar" label={t('match.shuffle')} count={boosters.embaralhar} onClick={useShuffle} />
       </div>

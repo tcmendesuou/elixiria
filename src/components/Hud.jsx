@@ -14,7 +14,7 @@ function Chip({ color, value, label }) {
 export default function Hud({ onMenu }) {
   const { state, level } = useGame();
   return (
-    <div className="flex items-center gap-1.5 px-2.5 pt-3 pb-2 relative z-10">
+    <div className="flex items-center gap-1.5 px-2.5 pb-2 relative z-10" style={{ paddingTop: 'calc(var(--sat) + 12px)' }}>
       <div className="w-10 h-10 rounded-full bg-magia flex items-center justify-center font-bold" title="Nível do mago">
         {level}
       </div>

@@ -2,7 +2,9 @@
 // Para trocar ou adicionar músicas: coloque o arquivo em public/assets/music/ e registre aqui.
 
 const TRACKS = {
-  floresta: '/assets/music/floresta.mp3', // Potion Grove
+  floresta: '/assets/music/floresta.mp3', // Potion Grove (mapa e partida da floresta)
+  oficina: '/assets/music/oficina.mp3', // Oficina, Reino e telas iniciais
+  lab: '/assets/music/lab.mp3', // Laboratório
 };
 const VOLUME = 0.45;
 const KEY = 'elixiria_music';

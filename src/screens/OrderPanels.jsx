@@ -19,7 +19,7 @@ function OrderFrame({ title, onClose, children }) {
   return (
     <div className="absolute inset-0 z-30 flex flex-col justify-end">
       <button type="button" aria-label="Fechar" className="absolute inset-0 bg-[#0B0818cc]" onClick={onClose} />
-      <div className="relative mx-2 mb-2 flex flex-col items-center">
+      <div className="relative mx-2 flex flex-col items-center" style={{ marginBottom: 'calc(var(--sab) + 8px)' }}>
         <div className="relative z-10 w-[86%] aspect-[527/174] -mb-[9%] pointer-events-none">
           <img src="/assets/ui/faixa-titulo.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
           <span className="absolute left-[14%] right-[11%] top-[50%] bottom-[16%] flex items-center justify-center text-center font-black text-[#FBE7B5] text-[19px] leading-tight drop-shadow-[0_2px_0_rgba(0,0,0,0.6)] truncate">

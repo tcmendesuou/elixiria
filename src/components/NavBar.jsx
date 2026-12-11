@@ -6,7 +6,7 @@ const TABS = ['oficina', 'lab', 'floresta', 'reino'];
 
 export default function NavBar({ tab, onChange }) {
   return (
-    <nav className="mt-auto flex gap-1.5 px-2.5 pt-2 pb-3.5 bg-painel border-t border-borda relative z-10">
+    <nav className="mt-auto flex gap-1.5 px-2.5 pt-2 bg-painel border-t border-borda relative z-10" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
       {TABS.map((id) => {
         const on = tab === id;
         return (

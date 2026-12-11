@@ -25,6 +25,13 @@ html, body, #root {
 }
 
 /* O jogo ocupa a tela toda no celular e fica em formato de celular no PC */
+:root {
+  /* Áreas seguras do celular (relógio em cima, botões do Android embaixo).
+     No app o Capacitor preenche --safe-area-inset-*; no navegador usa env(). */
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+
 .tela-jogo {
   width: 100%;
   max-width: 430px;
@@ -60,3 +67,7 @@ html, body, #root {
 .anim-combo { animation: combo 1s ease-out forwards; }
 @keyframes tabuleiro-tremer { 0%,100% { transform: translate(0,0) } 20% { transform: translate(-4px,2px) } 40% { transform: translate(4px,-2px) } 60% { transform: translate(-3px,-1px) } 80% { transform: translate(3px,1px) } }
 .anim-tabuleiro { animation: tabuleiro-tremer .35s; }
+
+/* Aprendiz escolhido: moldura dourada pulsando */
+@keyframes selecao { 0%,100% { box-shadow: 0 0 0 4px #FBBF24, 0 0 16px 4px rgba(251,191,36,.75) } 50% { box-shadow: 0 0 0 4px #FDE68A, 0 0 28px 10px rgba(251,191,36,.95) } }
+.anim-selecao { animation: selecao 1.4s ease-in-out infinite; }

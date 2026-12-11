@@ -35,9 +35,13 @@ export default function App() {
   const [journal, setJournal] = useState(null); // aba aberta do Diário
   const [dailyShown, setDailyShown] = useState(false);
 
-  // Trilha: a da floresta toca no mapa e durante a partida
+  // Trilha por área: floresta (mapa e partida), lab, e a da oficina no resto (oficina, reino e telas iniciais)
   useEffect(() => {
-    playMusic(started && state.onboarded && (playing || tab === 'floresta') ? 'floresta' : null);
+    if (!started) return;
+    if (!state.onboarded) playMusic('oficina');
+    else if (playing || tab === 'floresta') playMusic('floresta');
+    else if (tab === 'lab') playMusic('lab');
+    else playMusic('oficina');
   }, [started, state.onboarded, playing, tab]);
 
   // Presente do dia abre sozinho uma vez ao entrar no jogo (depois da carta)

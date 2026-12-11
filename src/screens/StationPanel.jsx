@@ -61,7 +61,7 @@ function Frame({ onClose, children }) {
   return (
     <div className="absolute inset-0 z-30 flex flex-col">
       <button type="button" aria-label="Fechar" className="absolute inset-0 bg-[#0B0818cc]" onClick={onClose} />
-      <div className="relative mt-auto max-h-[92%] mx-1.5 mb-1.5 rounded-[24px] border-[3px] border-[#D69A3A] bg-gradient-to-b from-[#3A1844] to-[#24102C] shadow-[0_0_0_2px_#5A2A18,0_-8px_24px_rgba(0,0,0,0.5)] flex flex-col overflow-y-auto">
+      <div style={{ marginBottom: 'calc(var(--sab) + 6px)' }} className="relative mt-auto max-h-[92%] mx-1.5 rounded-[24px] border-[3px] border-[#D69A3A] bg-gradient-to-b from-[#3A1844] to-[#24102C] shadow-[0_0_0_2px_#5A2A18,0_-8px_24px_rgba(0,0,0,0.5)] flex flex-col overflow-y-auto">
         {children}
       </div>
     </div>

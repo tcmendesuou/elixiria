@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Art from '../components/Art.jsx';
 import Button from '../components/Button.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { useGame, LIVES_MAX, LIFE_MS } from '../game/GameContext.jsx';
 import useNow, { formatTime } from '../game/useNow.js';
 import { sectorsOf } from '../data/forest.js';
-import { REALMS } from '../data/realms.js';
 import { ITEM } from '../data/recipes.js';
 import { t, itemName } from '../i18n/index.js';
 
@@ -16,96 +14,178 @@ export function goalText(goal) {
   return goal.chest ? t('forest.goalBlocksChest', { n: goal.target }) : t('forest.goalBlocks', { n: goal.target });
 }
 
+// Pontos da trilha na arte do mapa (em % da imagem), do setor 1 (embaixo) para cima.
+// A cada 8 setores o mapa se repete espelhado, para caber os 15 setores do reino.
+const PATH = [
+  { x: 45, y: 92.7 },
+  { x: 26, y: 78.7 },
+  { x: 44, y: 66.3 },
+  { x: 64.5, y: 55 },
+  { x: 70.8, y: 46 },
+  { x: 47, y: 38.8 },
+  { x: 55, y: 30.9 },
+  { x: 75.8, y: 24.5 },
+];
+const MAP_RATIO = 784 / 504; // altura / largura da arte do mapa
+
+function SectorMarker({ s, stars, state: st, selected, onTap, refEl }) {
+  return (
+    <button
+      ref={refEl}
+      type="button"
+      onClick={onTap}
+      aria-label={t('forest.sector', { n: s.sector })}
+      className={`absolute -translate-x-1/2 -translate-y-[62%] flex flex-col items-center ${selected ? 'scale-110' : ''} transition-transform`}
+      style={{ left: `${s._x}%`, top: s._top }}
+    >
+      <span className={`relative block ${st === 'atual' ? 'w-[74px]' : 'w-[62px]'}`}>
+        <img src={`/assets/forest/setor-${st}.webp`} alt="" draggable={false} className="w-full h-auto drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]" />
+        <span
+          className={`absolute left-0 right-0 text-center font-black leading-none ${st === 'atual' ? 'top-[25%] text-[30px] text-[#4A1E5A]' : 'top-[19%] text-[26px] text-white'}`}
+          style={{ WebkitTextStroke: st === 'atual' ? '0' : '1.5px #2A123A', textShadow: '0 2px 0 rgba(0,0,0,0.35)' }}
+        >
+          {s.sector}
+        </span>
+      </span>
+      {stars > 0 && <img src={`/assets/ui/estrelas-${stars}.webp`} alt={`${stars} estrelas`} draggable={false} className="w-[58px] h-auto -mt-2.5" />}
+      {s.royal && stars === 0 && <img src="/assets/forest/bau.webp" alt={t('forest.chest')} draggable={false} className="absolute -right-6 -top-2 w-[38px] h-auto drop-shadow" />}
+    </button>
+  );
+}
+
 export default function Floresta({ onPlay }) {
   const { state, dispatch } = useGame();
   const now = useNow();
-  const [open, setOpen] = useState(null);
+  const [pick, setPick] = useState(null); // setor escolhido no mapa
   const [noLives, setNoLives] = useState(false);
+  const [mapW, setMapW] = useState(390);
   const currentRef = useRef(null);
   const mapRef = useRef(null);
-  const realm = REALMS.find((r) => r.id === state.realm);
   const sectors = sectorsOf(state.realm);
   const prog = state.forest[state.realm] || {};
-  const current = sectors.find((s) => !prog[s.sector])?.sector || 16;
+  const current = sectors.find((s) => !prog[s.sector])?.sector || sectors.length + 1;
   const lives = state.lives.count;
   const nextLife = lives < LIVES_MAX ? (state.lives.lastTs + LIFE_MS - now) / 1000 : 0;
+  const open = sectors.find((s) => s.sector === (pick || Math.min(current, sectors.length)));
 
-  // Abre o mapa já mostrando o setor atual
+  // Mapa: quantos pedaços de arte empilhados e onde fica cada setor
+  const segH = mapW * MAP_RATIO;
+  const segments = Math.ceil(sectors.length / PATH.length);
+  const placed = sectors.map((s, i) => {
+    const seg = Math.floor(i / PATH.length);
+    const p = PATH[i % PATH.length];
+    const mirrored = seg % 2 === 1;
+    return { ...s, _x: mirrored ? 100 - p.x : p.x, _top: (segments - 1 - seg) * segH + (p.y / 100) * segH };
+  });
+
+  // Largura do mapa (para posicionar os setores) e abrir já no setor atual
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return undefined;
+    const ro = new ResizeObserver(() => setMapW(map.clientWidth));
+    ro.observe(map);
+    setMapW(map.clientWidth);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const map = mapRef.current;
     const node = currentRef.current;
-    if (map) map.scrollTop = node ? node.offsetTop - map.clientHeight / 2 : map.scrollHeight;
-  }, []);
+    if (map && node) map.scrollTop = node.offsetTop - map.clientHeight * 0.55;
+    else if (map) map.scrollTop = map.scrollHeight;
+  }, [segH]);
 
   const play = (s) => {
-    const free = s.freeLife;
-    if (!free && lives <= 0) { setNoLives(true); return; }
-    setOpen(null);
+    if (!s.freeLife && lives <= 0) { setNoLives(true); return; }
     onPlay(s);
   };
 
-  // Trilha em zigue-zague, de baixo (setor 1) para cima
-  const xs = [50, 25, 50, 75];
+  const forestName = t(`forest.name.${state.realm}`);
   return (
-    <div className="flex flex-col flex-grow px-3 min-h-0">
-      <div className="px-1 flex items-baseline justify-between">
-        <div className="flex flex-col">
-          <h1 className="text-2xl font-bold leading-tight">{t('forest.title')}</h1>
-          <span className="text-[13px] text-texto2">{realm.pt}</span>
-        </div>
-        <span className="text-[13px] text-texto2">{lives < LIVES_MAX ? t('forest.nextLife', { t: formatTime(nextLife) }) : t('forest.livesFull')}</span>
-      </div>
-      <div className="relative flex-grow mt-2.5 mb-3 min-h-0">
-        <Art src={`forest/mapa-${state.realm}.png`} label="" className="absolute inset-0 w-full h-full opacity-50 !object-cover" rounded="rounded-[20px]" />
-        <div ref={mapRef} className="absolute inset-0 overflow-y-auto rounded-[20px]">
-        <div className="relative flex flex-col-reverse py-6 gap-3">
-          {sectors.map((s, i) => {
-            const stars = prog[s.sector] || 0;
-            const done = stars > 0;
-            const isCurrent = s.sector === current;
-            const locked = s.sector > current;
+    <div className="relative flex flex-col flex-grow min-h-0">
+      {/* Mapa da floresta (rola na vertical) */}
+      <div ref={mapRef} className="relative flex-grow min-h-0 overflow-y-auto overflow-x-hidden">
+        {/* Espaço em cima (título) e embaixo (setor 1 aparecer inteiro) */}
+        <div className="relative" style={{ height: segH * segments, marginTop: 40, marginBottom: 36 }}>
+          {Array.from({ length: segments }, (_, k) => {
+            const seg = segments - 1 - k; // de cima para baixo
             return (
-              <div key={s.sector} ref={isCurrent ? currentRef : null} className="relative h-[62px]">
-                <button
-                  type="button"
-                  disabled={locked}
-                  onClick={() => setOpen(s)}
-                  className="absolute -translate-x-1/2 flex flex-col items-center"
-                  style={{ left: `${xs[i % 4]}%` }}
-                >
-                  <span
-                    className={`w-[54px] h-[54px] rounded-full flex items-center justify-center text-xl font-bold ${
-                      done ? 'bg-verde text-[#04261A]' : isCurrent ? 'bg-ouro text-[#3A2600] ring-[5px] ring-[#FBBF2455]' : 'bg-[#2B2452] text-texto2'
-                    }`}
-                  >
-                    {s.sector}
-                  </span>
-                  {done && <span className="text-[11px] text-ouro">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>}
-                  {s.royal && !done && <span className="text-[10px] bg-ouro2 text-white rounded px-1.5 mt-0.5">{t('forest.chest')}</span>}
-                </button>
-              </div>
+              <img
+                key={k}
+                src={`/assets/forest/mapa-${state.realm}.webp`}
+                onError={(e) => { if (!e.currentTarget.src.endsWith('mapa-1.webp')) e.currentTarget.src = '/assets/forest/mapa-1.webp'; }}
+                alt=""
+                draggable={false}
+                className="absolute left-0 w-full pointer-events-none"
+                style={{ top: k * segH, height: segH, transform: seg % 2 === 1 ? 'scaleX(-1)' : undefined }}
+              />
+            );
+          })}
+          {/* Emenda entre os pedaços do mapa, disfarçada com folhagem */}
+          {Array.from({ length: segments - 1 }, (_, k) => (
+            <div key={`e${k}`} className="absolute left-0 right-0 pointer-events-none" style={{ top: (k + 1) * segH - 34, height: 68 }}>
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#1F3A12cc] to-transparent" />
+              <img src="/assets/forest/vegetacao.webp" alt="" draggable={false} className="absolute inset-x-0 top-1/2 -translate-y-1/2 w-full h-auto" />
+            </div>
+          ))}
+          {placed.map((s) => {
+            const stars = prog[s.sector] || 0;
+            const st = s.sector === current ? 'atual' : s.sector < current ? 'feito' : 'trancado';
+            return (
+              <SectorMarker
+                key={s.sector}
+                s={s}
+                stars={stars}
+                state={st}
+                selected={open?.sector === s.sector}
+                refEl={s.sector === current ? currentRef : null}
+                onTap={() => setPick(s.sector)}
+              />
             );
           })}
         </div>
-        </div>
       </div>
 
+      {/* Título da floresta e próxima vida, por cima do mapa */}
+      <div className="absolute top-1 left-2 right-2 flex items-center justify-between gap-2 pointer-events-none">
+        <div className="relative h-[44px] flex items-center justify-center px-5" style={{ minWidth: 190 }}>
+          <img src="/assets/ui/placa-madeira.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
+          <span className="relative text-[18px] font-bold text-[#FBE7B5] drop-shadow-[0_2px_0_rgba(0,0,0,0.6)] whitespace-nowrap">{forestName}</span>
+        </div>
+        <span className="rounded-full border-2 border-[#C98A3A] bg-gradient-to-b from-[#4A2A18] to-[#2E1A10] text-[#F7E4B8] text-[13px] font-bold px-3 py-1 shadow whitespace-nowrap">
+          {lives < LIVES_MAX ? t('forest.nextLife', { t: formatTime(nextLife) }) : t('forest.livesFull')}
+        </span>
+      </div>
+
+      {/* Painel do setor escolhido */}
       {open && (
-        <Sheet title={t('forest.sector', { n: open.sector })} subtitle={t('forest.moves', { n: open.moves })} onClose={() => setOpen(null)}>
-          <p className="text-[15px]">{t('forest.goal')}: {goalText(open.goal)}</p>
-          <p className="text-[13px] text-texto2">
+        <div className="relative mx-2 mb-2 -mt-3 rounded-[22px] border-[3px] border-[#8B5A2B] bg-gradient-to-b from-[#4A2048] to-[#2E1430] px-3 pt-2 pb-3 flex flex-col gap-1.5 shadow-[0_-6px_18px_rgba(0,0,0,0.45)]">
+          <div className="flex items-center gap-2">
+            <div className="relative h-[38px] flex items-center justify-center px-5" style={{ minWidth: 120 }}>
+              <img src="/assets/ui/placa-madeira.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
+              <span className="relative text-[19px] font-black text-[#FBE7B5] drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]">{t('forest.sector', { n: open.sector })}</span>
+            </div>
+            <span className="ml-auto text-[13px] font-semibold text-[#E9D8FF] bg-[#00000040] rounded-full px-3 py-1">{t('forest.moves', { n: open.moves })}</span>
+          </div>
+          <p className="text-[15px] font-bold text-white">
+            {t('forest.goal')}: <span className="text-ouro">{goalText(open.goal)}</span>
+          </p>
+          <p className="text-[13px] text-[#E4DEFF] leading-snug">
             {t('forest.drops')}: {open.drops.map((d) => itemName(ITEM[d])).join(', ')}
           </p>
           {open.royal && <p className="text-[13px] text-ouro">{t('forest.royal')}</p>}
-          {prog[open.sector] ? (
-            <p className="text-[13px] text-texto2">{t('forest.replay')}</p>
+          <p className="text-[12px] text-[#C9B8F0]">{prog[open.sector] ? t('forest.replay') : open.page ? t('forest.pageHint') : ''}</p>
+          {open.sector > current ? (
+            <p className="text-center text-sm text-[#C9B8F0] py-2">{t('forest.lockedSector', { n: current })}</p>
           ) : (
-            open.page && <p className="text-[13px] text-texto2">{t('forest.pageHint')}</p>
+            <button
+              type="button"
+              onClick={() => play(open)}
+              className="mt-1 min-h-[52px] rounded-full border-2 border-[#A86A10] bg-gradient-to-b from-[#FFD45C] to-[#F2A81D] text-[#4A2A0E] text-[17px] font-black shadow-[0_4px_0_#9A5A08] active:translate-y-[2px] active:shadow-[0_2px_0_#9A5A08]"
+            >
+              {open.freeLife ? t('forest.playFree') : t('forest.play')}
+            </button>
           )}
-          <Button onClick={() => play(open)}>
-            {open.freeLife ? t('forest.playFree') : t('forest.play')}
-          </Button>
-        </Sheet>
+        </div>
       )}
 
       {noLives && (

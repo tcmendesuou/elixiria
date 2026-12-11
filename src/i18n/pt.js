@@ -149,6 +149,10 @@ export default {
   'lab.needStation': 'Para produzir, construa a {s} na Oficina.',
 
   'forest.title': 'Floresta',
+  'forest.name.1': 'Floresta do Riacho',
+  'forest.name.2': 'Bosque das Ervas',
+  'forest.name.3': 'Trilha de Cristal',
+  'forest.lockedSector': 'Vença o setor {n} para liberar este.',
   'forest.nextLife': 'Vida +1 em {t}',
   'forest.livesFull': 'Vidas cheias',
   'forest.chest': 'Baú',

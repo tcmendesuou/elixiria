@@ -7,6 +7,7 @@ import EmailLogin from './components/EmailLogin.jsx';
 import { useAuth, loginGoogle, logout, authErrorKey } from './cloud/auth.jsx';
 import { clearMeta } from './cloud/cloudSave.js';
 import { sfxEnabled, setSfxEnabled, unlockAudio, sfx } from './game/sfx.js';
+import { playMusic, musicEnabled, setMusicEnabled } from './game/music.js';
 import Onboarding, { Abertura } from './screens/Onboarding.jsx';
 import Hud from './components/Hud.jsx';
 import NavBar from './components/NavBar.jsx';
@@ -26,12 +27,18 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [menuMsg, setMenuMsg] = useState('');
   const [soundOn, setSoundOn] = useState(sfxEnabled());
+  const [musicOn, setMusicOn] = useState(musicEnabled());
   const [emailOpen, setEmailOpen] = useState(false);
   const [started, setStarted] = useState(false);
   const [tab, setTab] = useState('oficina');
   const [playing, setPlaying] = useState(null); // setor da floresta em jogo
   const [journal, setJournal] = useState(null); // aba aberta do Diário
   const [dailyShown, setDailyShown] = useState(false);
+
+  // Trilha: a da floresta toca no mapa e durante a partida
+  useEffect(() => {
+    playMusic(started && state.onboarded && (playing || tab === 'floresta') ? 'floresta' : null);
+  }, [started, state.onboarded, playing, tab]);
 
   // Presente do dia abre sozinho uma vez ao entrar no jogo (depois da carta)
   const inGame = started && state.onboarded && !playing;
@@ -73,6 +80,15 @@ export default function App() {
       {journal && <Diario startTab={journal} onClose={() => setJournal(null)} />}
       {menu && (
         <Sheet title={t('menu.title')} onClose={() => { setMenu(false); setMenuMsg(''); }}>
+          {/* Música */}
+          <button
+            type="button"
+            onClick={() => { const on = !musicOn; setMusicEnabled(on); setMusicOn(on); }}
+            className="flex items-center justify-between rounded-2xl bg-fundo2 border border-borda px-4 py-3"
+          >
+            <span className="font-semibold">{t('menu.music')}</span>
+            <span className={`rounded-full px-3 py-1 text-sm font-bold ${musicOn ? 'bg-verde text-[#04261A]' : 'bg-[#2B2452] text-texto2'}`}>{musicOn ? t('menu.on') : t('menu.off')}</span>
+          </button>
           {/* Sons do jogo */}
           <button
             type="button"

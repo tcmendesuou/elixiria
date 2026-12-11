@@ -47,6 +47,7 @@ export default {
   'menu.logout': 'Sair da conta',
   'menu.logoutText': 'Volta para a tela inicial. Sua oficina continua salva neste celular.',
   'menu.backToStart': 'Voltar para a tela inicial',
+  'menu.music': 'Música',
   'menu.sound': 'Efeitos sonoros',
   'menu.on': 'Ligados',
   'menu.off': 'Desligados',

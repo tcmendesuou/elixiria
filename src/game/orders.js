@@ -1,12 +1,26 @@
 import { ITEMS } from '../data/items.js';
 import { discoverableNow } from '../data/recipes.js';
-import { ECONOMY, CLIENTS } from '../data/economy.js';
+import { ECONOMY } from '../data/economy.js';
+import { clientsFor } from '../data/clients.js';
 
 const rand = (n) => Math.floor(Math.random() * n);
 
+// Escolhe quem chega na bancada: gente do reino atual, mais chique conforme a vila prospera.
+// Evita repetir quem já está no balcão e dá preferência ao tier mais alto liberado.
+export function pickClient(state) {
+  const pros = (state.prosperity?.[state.realm] || 0) / ECONOMY.prosperityGoal;
+  const stage = pros >= 0.67 ? 3 : pros >= 0.34 ? 2 : 1;
+  const busy = new Set(state.clients.map((c) => c.client));
+  let pool = clientsFor(state.realm, stage).filter((c) => !busy.has(c.id));
+  if (!pool.length) pool = clientsFor(state.realm, stage);
+  const top = pool.filter((c) => c.tier === stage);
+  const from = top.length && Math.random() < 0.6 ? top : pool;
+  return from[rand(from.length)].id;
+}
+
 // Cria um pedido novo a partir do que o jogador já sabe fazer.
 export function makeOrder(state, level) {
-  const client = CLIENTS[(state.ordersServed + state.clients.length) % CLIENTS.length];
+  const client = pickClient(state);
   const id = `o${Date.now()}${rand(1000)}`;
 
   // Primeiro pedido do jogo: sempre 2 Lama (a carta do mestre ensina)

@@ -12,4 +12,3 @@ export const ECONOMY = {
   maxClients: (level) => (level >= 13 ? 5 : level >= 6 ? 4 : 3),
 };
 
-export const CLIENTS = ['merlin', 'luna', 'arthur', 'morgana'];

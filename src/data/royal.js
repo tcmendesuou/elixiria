@@ -10,7 +10,7 @@ export const ROYAL = {
     ],
   },
   2: {
-    client: 'guardia', clientName: 'Guardiã da Floresta', story: 'Curar a floresta que está adoecendo',
+    client: 'guardiao-da-floresta', clientName: 'Guardião da Floresta', story: 'Curar a floresta que está adoecendo',
     mageLevel: 12, hours: 48, gold: 3000, crystals: 60,
     steps: [
       [{ id: 'erva', qty: 4 }, { id: 'agua_pura', qty: 3 }],
@@ -19,7 +19,7 @@ export const ROYAL = {
     ],
   },
   3: {
-    client: 'arquimago', clientName: 'Arquimago Real', story: 'Iluminar as grutas para a visita do Rei',
+    client: 'mago-da-torre', clientName: 'Arquimago Real', story: 'Iluminar as grutas para a visita do Rei',
     mageLevel: 18, hours: 72, gold: 8000, crystals: 100,
     steps: [
       [{ id: 'luz', qty: 3 }, { id: 'lente', qty: 2 }],

@@ -8,7 +8,7 @@ import { orderGold, missingFor } from '../game/orders.js';
 import { ITEM } from '../data/recipes.js';
 import { t, itemName } from '../i18n/index.js';
 
-const CLIENT_NAME = { merlin: 'Merlin', luna: 'Luna', arthur: 'Sir Arthur', morgana: 'Morgana' };
+import { clientName, clientLine } from '../data/clients.js';
 
 export function itemLabel(order, id) {
   return order.mystery ? '???' : itemName(ITEM[id]);
@@ -59,11 +59,11 @@ function OrderBody({ order, onDeliver, onRefuse }) {
       {/* Cliente */}
       <div className="flex items-center gap-3 pr-10">
         <span className="w-[60px] h-[60px] shrink-0 rounded-full border-[3px] border-[#D69A3A] bg-[#3A1540] overflow-hidden flex items-center justify-center">
-          <Art src={`clients/${order.client}.png`} label={CLIENT_NAME[order.client]} className="w-full h-full text-[10px] !object-cover" rounded="rounded-full" />
+          <Art src={`clients/${order.client}.png`} label={clientName(order.client)} className="w-full h-full text-[10px] !object-cover" rounded="rounded-full" />
         </span>
         <div className="flex flex-col min-w-0">
-          <span className="text-[18px] font-black text-[#4A2A0E] leading-tight">{CLIENT_NAME[order.client]}</span>
-          <span className="text-[13px] italic text-[#6B4220] leading-snug">“{order.mystery ? t('order.mysteryLine') : t(`client.line.${order.client}`)}”</span>
+          <span className="text-[18px] font-black text-[#4A2A0E] leading-tight">{clientName(order.client)}</span>
+          <span className="text-[13px] italic text-[#6B4220] leading-snug">“{order.mystery ? t('order.mysteryLine') : clientLine(order.client)}”</span>
         </div>
       </div>
 
@@ -115,7 +115,7 @@ function OrderBody({ order, onDeliver, onRefuse }) {
 
 export function OrderSheet({ order, onClose, onDeliver, onRefuse }) {
   return (
-    <OrderFrame title={t('order.titleOf', { c: CLIENT_NAME[order.client] })} onClose={onClose}>
+    <OrderFrame title={t('order.titleOf', { c: clientName(order.client) })} onClose={onClose}>
       <OrderBody order={order} onDeliver={onDeliver} onRefuse={onRefuse} />
     </OrderFrame>
   );

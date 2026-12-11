@@ -130,7 +130,7 @@ export default function Oficina({ onJournal }) {
 
       {/* Bancada: pedidos em cima do balcão (chegando da esquerda para a direita), mago do lado de cá */}
       <div className="relative mt-auto -mx-3.5 h-[200px] shrink-0">
-        <div className="absolute z-[3] left-0 right-0 bottom-[52px] flex items-end gap-0.5 overflow-x-auto" style={{ paddingLeft: state.clients.length > 3 ? 100 : 116, paddingRight: 56 }}>
+        <div className="absolute z-[3] left-0 right-0 bottom-[52px] flex items-end gap-0.5 overflow-x-auto pt-2" style={{ paddingLeft: state.clients.length > 3 ? 100 : 116, paddingRight: 56 }}>
           {state.clients.map((c, idx) => {
             const ready = missingFor(c, state.inventory).length === 0;
             return (
@@ -138,6 +138,14 @@ export default function Oficina({ onJournal }) {
                 {/* Pedido no pergaminho */}
                 <div className="relative drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]" style={{ width: scrollW, height: scrollW * 1.2, fontSize: scrollW / 7 }}>
                   <img src={`/assets/ui/pedido-${(idx % 4) + 1}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-fill" />
+                  {/* Retrato do cliente no lugar do selo do pergaminho */}
+                  <img
+                    src={`/assets/clients/${c.client}.webp`}
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    alt=""
+                    draggable={false}
+                    className="absolute left-1/2 -translate-x-1/2 top-0 w-[40%] aspect-square rounded-full border-2 border-[#D69A3A] bg-[#3A1540] object-cover shadow"
+                  />
                   <span className="absolute left-[56%] top-[44%] bg-[#5B2A86] text-white text-[1em] font-bold rounded-full px-1 leading-[1.4]">
                     {c.items.reduce((a, i) => a + i.qty, 0)}×
                   </span>

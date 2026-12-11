@@ -109,7 +109,7 @@ function Personagem({ onNext }) {
               type="button"
               disabled={!ok}
               onClick={() => dispatch({ type: 'SET_CHARACTER', character: n })}
-              className={`w-full h-full flex flex-col items-center justify-center p-[7%] rounded-[8%] ${ok && sel === n && n !== 1 ? 'ring-4 ring-ouro' : ''}`}
+              className={`w-full h-full flex flex-col items-center justify-center p-[7%] rounded-[8%] ${ok && sel === n ? 'ring-4 ring-ouro shadow-[0_0_14px_rgba(251,191,36,0.9)]' : ''}`}
             >
               {ok ? (
                 <img src={A(`characters/aprendiz-${n}/retrato.webp`)} alt={t('char.name', { n })} className="w-[96%] h-[96%] object-contain" draggable={false} />

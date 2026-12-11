@@ -4,7 +4,8 @@ import { BASE_IDS, ITEM, ingredientsOf } from '../data/recipes.js';
 import { levelFromXp, XP_RULES } from '../data/levels.js';
 import { STATIONS } from '../data/stations.js';
 import { ECONOMY } from '../data/economy.js';
-import { makeOrder, orderGold, missingFor } from './orders.js';
+import { makeOrder, orderGold, missingFor, pickClient } from './orders.js';
+import { CLIENT } from '../data/clients.js';
 import { ROYAL, TRAVEL_DISCOVERIES, LAST_V1_REALM } from '../data/royal.js';
 import { dayKey, DAILY_REWARDS, MISSION_POOL, MISSIONS_PER_DAY, MISSIONS_FROM_LEVEL, MISSIONS_BONUS, COLLECTIONS, FEVER } from '../data/retention.js';
 
@@ -411,7 +412,10 @@ function hydrate(saved) {
   // A primeira oferta da Febre só aparece uns minutos depois de abrir o jogo
   const fever = { ...base.fever, ...(saved.fever || {}), offerUntil: 0 };
   fever.nextOfferAt = Math.max(fever.nextOfferAt, Date.now() + FEVER.firstDelayMs);
-  return { ...merged, fever };
+  // Pedidos de saves antigos com clientes que não existem mais (Merlin, Luna...) ganham um cliente novo do reino
+  const clients = [];
+  for (const c of merged.clients || []) clients.push(CLIENT[c.client] ? c : { ...c, client: pickClient({ ...merged, clients }) });
+  return { ...merged, fever, clients };
 }
 
 const GameContext = createContext(null);

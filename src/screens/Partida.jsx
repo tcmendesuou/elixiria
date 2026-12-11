@@ -406,7 +406,7 @@ export default function Partida({ sector, onExit }) {
             {/* Faixa do título */}
             <div className="relative w-[88%] aspect-[527/174]">
               <img src="/assets/ui/faixa-titulo.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
-              <span className="absolute left-[14%] right-[11%] top-[58%] bottom-[9%] flex items-center justify-center text-center font-black text-[#FBE7B5] text-[clamp(15px,5vw,22px)] leading-tight drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]">
+              <span className="absolute left-[14%] right-[11%] top-[50%] bottom-[16%] flex items-center justify-center text-center font-black text-[#FBE7B5] text-[clamp(15px,5vw,22px)] leading-tight drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]">
                 {phase === 'won' ? t('match.won', { n: sector.sector }) : phase === 'offer' ? t('match.outOfMoves') : t('match.lost')}
               </span>
             </div>

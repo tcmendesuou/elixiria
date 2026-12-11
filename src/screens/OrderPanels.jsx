@@ -22,7 +22,7 @@ function OrderFrame({ title, onClose, children }) {
       <div className="relative mx-2 mb-2 flex flex-col items-center">
         <div className="relative z-10 w-[86%] aspect-[527/174] -mb-[9%] pointer-events-none">
           <img src="/assets/ui/faixa-titulo.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
-          <span className="absolute left-[14%] right-[11%] top-[58%] bottom-[9%] flex items-center justify-center text-center font-black text-[#FBE7B5] text-[19px] leading-tight drop-shadow-[0_2px_0_rgba(0,0,0,0.6)] truncate">
+          <span className="absolute left-[14%] right-[11%] top-[50%] bottom-[16%] flex items-center justify-center text-center font-black text-[#FBE7B5] text-[19px] leading-tight drop-shadow-[0_2px_0_rgba(0,0,0,0.6)] truncate">
             {title}
           </span>
         </div>

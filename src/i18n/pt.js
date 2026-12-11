@@ -180,7 +180,7 @@ export default {
   'match.wand': 'Varinha',
   'match.shuffle': 'Embaralhar',
   'match.wandHint': 'Varinha: toque numa peça ou bloco para quebrar',
-  'match.won': 'SETOR {n} CONCLUÍDO',
+  'match.won': 'Setor {n} concluído!',
   'match.replayHalf': 'Setor repetido: metade dos ingredientes.',
   'match.page': 'NOVA PÁGINA DO GRIMÓRIO',
   'match.double': 'Dobrar ingredientes · ver vídeo',

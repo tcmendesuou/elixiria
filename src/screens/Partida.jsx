@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import Art from '../components/Art.jsx';
-import Button from '../components/Button.jsx';
 import { useGame } from '../game/GameContext.jsx';
 import {
   COLS, createBoard, findRuns, swap, adjacent, canMove, clearStep, rainbowCells, collapse, hasMove, shuffle, isPiece, isObstacle,
@@ -62,6 +61,44 @@ function BoosterButton({ icon, label, count, active, onClick }) {
       <span className="text-[15px] font-bold text-[#F3E0FF]">{label}</span>
       <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-magia border-2 border-white text-white text-xs font-bold flex items-center justify-center">{count}</span>
     </button>
+  );
+}
+
+// Botão com a arte roxa ou dourada e o texto por cima
+function ArtButton({ kind, onClick, disabled, children }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="relative w-[92%] aspect-[477/109] active:scale-[0.97] transition-transform disabled:opacity-45">
+      <img src={`/assets/ui/botao-${kind}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full" />
+      <span className={`relative text-[17px] font-black ${kind === 'dourado' ? 'text-[#4A2A0E]' : 'text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.5)]'}`}>{children}</span>
+    </button>
+  );
+}
+
+// Painel dos achados: até 3 itens nos espaços da moldura; o resto (e cristais) embaixo
+const SLOTS_X = ['7.3%', '37.1%', '66.9%'];
+function ResultBag({ items, crystals, title }) {
+  const list = Object.entries(items);
+  const extra = list.slice(3);
+  return (
+    <div className="relative w-full aspect-[520/357] max-w-[360px]">
+      <img src="/assets/ui/painel-achados.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
+      <span className="absolute left-0 right-0 top-[13%] text-center text-[15px] font-bold text-ouro">{title}</span>
+      {list.length === 0 && (
+        <span className="absolute left-0 right-0 top-[52%] text-center text-[14px] text-[#C9B8F0]">{t('match.bagEmpty')}</span>
+      )}
+      {list.slice(0, 3).map(([id, n], k) => (
+        <div key={id} className="absolute top-[39%] h-[41%] w-[26.4%] flex flex-col items-center justify-center gap-0.5" style={{ left: SLOTS_X[k] }}>
+          <Art src={`items/${id}.png`} label={itemName(ITEM[id])} className="w-[58%] h-[58%] text-[9px]" rounded="rounded-lg" />
+          <span className="text-[13px] font-bold text-white leading-none">{itemName(ITEM[id])}</span>
+          <span className="text-[14px] font-black text-ouro leading-none">×{n}</span>
+        </div>
+      ))}
+      {(extra.length > 0 || crystals > 0) && (
+        <span className="absolute left-[6%] right-[6%] top-[83%] text-center text-[12px] text-[#E9D8FF] truncate">
+          {[...extra.map(([id, n]) => `${itemName(ITEM[id])} ×${n}`), crystals > 0 ? t('reward.crystals', { n: crystals }) : null].filter(Boolean).join(' · ')}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -362,42 +399,76 @@ export default function Partida({ sector, onExit }) {
 
       {/* Fim de partida */}
       {phase !== 'play' && (
-        <div className="absolute inset-0 z-30 bg-[#0B0818dd] flex flex-col justify-center px-5">
-          <div className="bg-painel border border-borda rounded-[22px] p-5 flex flex-col gap-3 text-center">
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center px-4 overflow-y-auto">
+          <img src="/assets/ui/resultado-fundo.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-[#12081Acc]" />
+          <div className="relative w-full flex flex-col items-center gap-2.5 py-4">
+            {/* Faixa do título */}
+            <div className="relative w-[88%] aspect-[527/174]">
+              <img src="/assets/ui/faixa-titulo.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
+              <span className="absolute left-[14%] right-[11%] top-[58%] bottom-[9%] flex items-center justify-center text-center font-black text-[#FBE7B5] text-[clamp(15px,5vw,22px)] leading-tight drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]">
+                {phase === 'won' ? t('match.won', { n: sector.sector }) : phase === 'offer' ? t('match.outOfMoves') : t('match.lost')}
+              </span>
+            </div>
+
             {phase === 'won' && (
               <>
-                <p className="text-sm text-ouro font-semibold">{t('match.won', { n: sector.sector })}</p>
-                <div className="text-5xl text-ouro tracking-[6px]">{'★'.repeat(stars)}<span className="text-[#4B4380]">{'★'.repeat(3 - stars)}</span></div>
-                <p className="text-[15px]">{bagList(finalBag(replay))}{crystalsWon ? ` · ${crystalsWon} cristais` : ''}</p>
-                {replay && <p className="text-xs text-texto2">{t('match.replayHalf')}</p>}
+                {/* Estrelas */}
+                <div className="relative flex items-end justify-center gap-1 -mt-1">
+                  <img src="/assets/ui/brilhos.webp" alt="" draggable={false} className="absolute -inset-x-6 top-0 w-[calc(100%+48px)] opacity-80 pointer-events-none" />
+                  {[0, 1, 2].map((k) => (
+                    <img
+                      key={k}
+                      src={`/assets/ui/${k < stars ? 'estrela-dourada' : 'estrela-roxa'}.webp`}
+                      alt=""
+                      draggable={false}
+                      className={`relative anim-pulo ${k === 1 ? 'w-[84px] -mb-1' : 'w-[64px]'}`}
+                      style={{ animationDelay: `${k * 180}ms`, animationFillMode: 'backwards' }}
+                    />
+                  ))}
+                </div>
+
+                {/* Achados */}
+                <ResultBag items={finalBag(replay)} crystals={crystalsWon} title={t('match.bag')} />
+                {replay && <p className="text-xs text-[#C9B8F0]">{t('match.replayHalf')}</p>}
+
+                {/* Nova página do Grimório */}
                 {pageItem && (
-                  <div className="bg-[#F3E6C4] text-[#3B2A12] rounded-2xl p-3">
-                    <p className="text-xs font-semibold text-[#8A6A2E]">{t('match.page')}</p>
-                    <p className="text-[17px] font-bold">{itemName(pageItem)}{pageItem.type === 'fusao' ? ` = ${itemName(ITEM[pageItem.a])} + ${itemName(ITEM[pageItem.b])}` : ''}</p>
+                  <div className="relative w-full aspect-[985/178]">
+                    <img src="/assets/ui/cartao-pagina.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
+                    <div className="absolute left-[21%] right-[6%] top-[14%] bottom-[16%] flex flex-col justify-center text-[#3B2A12] leading-tight">
+                      <span className="text-[11px] font-bold tracking-wide text-[#8A6A2E]">{t('match.page')}</span>
+                      <span className="text-[15px] font-black">
+                        {itemName(pageItem)}
+                        {pageItem.type === 'fusao' ? ` = ${itemName(ITEM[pageItem.a])} + ${itemName(ITEM[pageItem.b])}` : ''}
+                      </span>
+                    </div>
                   </div>
                 )}
-                <Button kind="magic" onClick={() => finishWin(true)}>{t('match.double')}</Button>
-                <Button onClick={() => finishWin(false)}>{t('common.continue')}</Button>
+
+                <ArtButton kind="roxo" onClick={() => finishWin(true)}>{t('match.double')}</ArtButton>
+                <ArtButton kind="dourado" onClick={() => finishWin(false)}>{t('common.continue')}</ArtButton>
               </>
             )}
+
             {phase === 'offer' && (
               <>
-                <p className="text-2xl font-bold">{t('match.outOfMoves')}</p>
-                <p className="text-sm text-texto2">{t('match.remaining', { n: Math.max(0, goal.target - progress) })}</p>
-                {!boughtMoves && <Button kind="magic" onClick={() => buyMoves(true)}>{t('match.videoMoves')}</Button>}
-                <Button disabled={state.crystals < EXTRA_MOVES_COST} onClick={() => buyMoves(false)}>{t('match.crystalMoves', { n: EXTRA_MOVES_COST })}</Button>
-                <Button kind="ghost" onClick={giveUp}>{t('match.giveUp')}</Button>
-                <p className="text-xs text-texto2">{sector.freeLife ? t('match.freeLife') : t('match.loseLife')}</p>
+                <p className="text-[15px] text-[#E9D8FF] text-center">{t('match.remaining', { n: Math.max(0, goal.target - progress) })}</p>
+                <ResultBag items={bag} crystals={crystalsWon} title={t('match.bag')} />
+                {!boughtMoves && <ArtButton kind="roxo" onClick={() => buyMoves(true)}>{t('match.videoMoves')}</ArtButton>}
+                <ArtButton kind="dourado" disabled={state.crystals < EXTRA_MOVES_COST} onClick={() => buyMoves(false)}>{t('match.crystalMoves', { n: EXTRA_MOVES_COST })}</ArtButton>
+                <button type="button" onClick={giveUp} className="text-[15px] font-semibold text-[#E9D8FF] underline py-1">{t('match.giveUp')}</button>
+                <p className="text-xs text-[#C9B8F0] text-center">{sector.freeLife ? t('match.freeLife') : t('match.loseLife')}</p>
               </>
             )}
+
             {phase === 'lost' && (
               <>
-                <p className="text-2xl font-bold">{t('match.lost')}</p>
-                <p className="text-[15px]">{t('match.keptHalf')}: {bagList(finalBag(true))}</p>
-                <Button onClick={onExit}>{t('common.continue')}</Button>
+                <ResultBag items={finalBag(true)} crystals={0} title={t('match.keptHalf')} />
+                <ArtButton kind="dourado" onClick={onExit}>{t('common.continue')}</ArtButton>
               </>
             )}
-            <span className="text-[11px] text-texto2">{t('reward.adSoon')}</span>
+            <span className="text-[11px] text-[#C9B8F0] text-center">{t('reward.adSoon')}</span>
           </div>
         </div>
       )}

@@ -264,6 +264,7 @@ export default {
   'collections.text': 'Descubra todos os itens de uma coleção para ganhar cristais.',
   'collections.claim': 'Pegar {n} cristais',
   'collections.claimed': 'Completa',
+  'collections.claimShort': 'Pegar',
   'collections.lockedRealm': 'Reino {n}',
   'reward.gold': '{n} ouro',
   'reward.crystals': '{n} cristais',

@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { useGame } from './game/GameContext.jsx';
+import React, { useEffect, useState } from 'react';
+import { useGame, dailyAvailable } from './game/GameContext.jsx';
+import Diario from './screens/Diario.jsx';
+import FeverOffer from './components/FeverOffer.jsx';
 import Onboarding, { Abertura } from './screens/Onboarding.jsx';
 import Hud from './components/Hud.jsx';
 import NavBar from './components/NavBar.jsx';
@@ -19,6 +21,17 @@ export default function App() {
   const [started, setStarted] = useState(false);
   const [tab, setTab] = useState('oficina');
   const [playing, setPlaying] = useState(null); // setor da floresta em jogo
+  const [journal, setJournal] = useState(null); // aba aberta do Diário
+  const [dailyShown, setDailyShown] = useState(false);
+
+  // Presente do dia abre sozinho uma vez ao entrar no jogo (depois da carta)
+  const inGame = started && state.onboarded && !playing;
+  useEffect(() => {
+    if (inGame && !dailyShown && !state.letter && dailyAvailable(state)) {
+      setDailyShown(true);
+      setJournal('daily');
+    }
+  }, [inGame, dailyShown, state.letter, state.daily.last]);
 
   let content;
   if (!started) {
@@ -32,7 +45,7 @@ export default function App() {
       <>
         <Hud onMenu={() => setMenu(true)} />
         <div className="flex-grow min-h-0 flex flex-col">
-          {tab === 'oficina' && <Oficina />}
+          {tab === 'oficina' && <Oficina onJournal={() => setJournal('daily')} />}
           {tab === 'lab' && <Lab />}
           {tab === 'floresta' && <Floresta onPlay={setPlaying} />}
           {tab === 'reino' && <Reino />}
@@ -47,6 +60,8 @@ export default function App() {
       {content}
       {started && state.onboarded && !playing && <LevelUpModal />}
       {started && state.onboarded && !playing && <LetterModal />}
+      {inGame && tab === 'oficina' && !journal && !menu && <FeverOffer />}
+      {journal && <Diario startTab={journal} onClose={() => setJournal(null)} />}
       {menu && (
         <Sheet title={t('menu.title')} onClose={() => setMenu(false)}>
           <p className="text-sm text-texto2">{t('menu.logoutText')}</p>

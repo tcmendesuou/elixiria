@@ -6,6 +6,7 @@ import { STATIONS } from '../data/stations.js';
 import { ECONOMY } from '../data/economy.js';
 import { makeOrder, orderGold, missingFor } from './orders.js';
 import { ROYAL, TRAVEL_DISCOVERIES, LAST_V1_REALM } from '../data/royal.js';
+import { dayKey, DAILY_REWARDS, MISSION_POOL, MISSIONS_PER_DAY, MISSIONS_FROM_LEVEL, MISSIONS_BONUS, COLLECTIONS, FEVER } from '../data/retention.js';
 
 const SAVE_VERSION = 1;
 export const LIVES_MAX = 5;
@@ -37,14 +38,65 @@ export function newGame() {
     letter: null, // carta do mentor para mostrar
     lives: { count: 5, lastTs: Date.now() },
     labMisses: 0,
+    // Etapa 5 — retenção
+    daily: { next: 0, last: '' }, // próximo dia do daily (0 a 6) e último dia resgatado
+    missions: { day: '', list: [], bonus: false }, // missões do dia
+    collections: [], // coleções já resgatadas
+    fever: { until: 0, offerUntil: 0, nextOfferAt: 0 }, // Febre da Loja
     createdAt: Date.now(),
   };
 }
 
-// Quanto tempo (ms) uma produção leva nesta estação
-export function jobDuration(state, station, itemId, qty) {
-  const speed = STATIONS[station].levels[state.stations[station]]?.speed || 1;
+export const feverActive = (state, now = Date.now()) => (state.fever?.until || 0) > now;
+
+// Quanto tempo (ms) uma produção leva nesta estação (a Febre da Loja deixa 2x mais rápido)
+export function jobDuration(state, station, itemId, qty, now = Date.now()) {
+  const speed = (STATIONS[station].levels[state.stations[station]]?.speed || 1) * (feverActive(state, now) ? FEVER.speed : 1);
   return Math.round(((ITEM[itemId].time || 10) * qty * 1000) / speed);
+}
+
+// Ouro de um pedido com os bônus (Febre e Coletar 2x), respeitando o teto de 3x
+export function deliverGold(state, order, double, now = Date.now()) {
+  const mult = Math.min(FEVER.maxGoldMult, 1 + (double ? 1 : 0) + (feverActive(state, now) ? FEVER.goldBonus : 0));
+  return Math.round(orderGold(order, ITEM, state.realm) * mult);
+}
+
+// ---------- Retenção ----------
+export const dailyAvailable = (state, now = Date.now()) => state.onboarded && state.daily.last !== dayKey(now);
+
+export function collectionStatus(state, col) {
+  const have = col.items.filter((id) => state.discovered.includes(id)).length;
+  return { have, need: col.items.length, done: have >= col.items.length, claimed: state.collections.includes(col.id) };
+}
+
+// Quantas coisas há para resgatar (bolinha no botão do Diário)
+export function journalBadge(state, level, now = Date.now()) {
+  let n = dailyAvailable(state, now) ? 1 : 0;
+  if (level >= MISSIONS_FROM_LEVEL) {
+    n += state.missions.list.filter((m) => !m.claimed && m.progress >= m.target).length;
+    if (!state.missions.bonus && state.missions.list.length && state.missions.list.every((m) => m.claimed)) n += 1;
+  }
+  n += COLLECTIONS.filter((c) => c.realm <= state.realm && !state.collections.includes(c.id) && collectionStatus(state, c).done).length;
+  return n;
+}
+
+function applyReward(state, r) {
+  return { ...state, gold: state.gold + (r.gold || 0), crystals: state.crystals + (r.crystals || 0), hints: state.hints + (r.hints || 0) };
+}
+
+function newMissions(level, now) {
+  const pool = [...MISSION_POOL].sort(() => Math.random() - 0.5).slice(0, MISSIONS_PER_DAY);
+  return { day: dayKey(now), bonus: false, list: pool.map((m) => ({ id: m.id, type: m.type, target: m.target(level), progress: 0, claimed: false })) };
+}
+
+// Soma progresso nas missões do dia
+function bump(state, type, n = 1) {
+  const list = state.missions?.list || [];
+  if (!list.some((m) => m.type === type && m.progress < m.target)) return state;
+  return {
+    ...state,
+    missions: { ...state.missions, list: list.map((m) => (m.type === type ? { ...m, progress: Math.min(m.target, m.progress + n) } : m)) },
+  };
 }
 
 // Pode produzir? Retorna o motivo se não puder
@@ -107,6 +159,23 @@ function tick(state, now) {
     next = { ...next, lives: { count, lastTs: count >= LIVES_MAX ? now : lv.lastTs + gained * LIFE_MS } };
   }
 
+  if (next.onboarded) {
+    const level = levelFromXp(next.xp);
+    // Missões novas a cada dia (a partir do nível 6)
+    if (level >= MISSIONS_FROM_LEVEL && next.missions.day !== dayKey(now)) next = { ...next, missions: newMissions(level, now) };
+
+    // Febre da Loja: oferta aparece sozinha de vez em quando
+    const f = next.fever;
+    if (f.offerUntil && now > f.offerUntil) {
+      next = { ...next, fever: { ...f, offerUntil: 0, nextOfferAt: now + FEVER.intervalMs } };
+    } else if (
+      !f.offerUntil && f.until <= now && now >= f.nextOfferAt && level >= FEVER.fromLevel &&
+      (next.clients.length > 0 || Object.values(next.jobs).some((q) => q.length > 0))
+    ) {
+      next = { ...next, fever: { ...f, offerUntil: now + FEVER.offerMs } };
+    }
+  }
+
   // Clientes chegando (um por vez)
   if (next.onboarded) {
     const level = levelFromXp(next.xp);
@@ -134,7 +203,7 @@ function reducer(state, action) {
     case 'DISCOVER': {
       if (state.discovered.includes(action.id)) return state;
       const realm = ITEM[action.id]?.realm || 1;
-      return { ...state, discovered: [...state.discovered, action.id], xp: state.xp + XP_RULES.discovery(realm), labMisses: 0 };
+      return bump({ ...state, discovered: [...state.discovered, action.id], xp: state.xp + XP_RULES.discovery(realm), labMisses: 0 }, 'discover');
     }
     case 'LAB_MISS':
       return { ...state, labMisses: state.labMisses + 1 };
@@ -160,8 +229,8 @@ function reducer(state, action) {
       for (const ing of ingredientsOf(item)) inv = addInv(inv, ing, -qty);
       const queue = state.jobs[station];
       const start = now; // cada fila trabalha em paralelo
-      const job = { item, qty, start, end: start + jobDuration(state, station, item, qty) };
-      return { ...state, inventory: inv, jobs: { ...state.jobs, [station]: [...queue, job] } };
+      const job = { item, qty, start, end: start + jobDuration(state, station, item, qty, now) };
+      return bump({ ...state, inventory: inv, jobs: { ...state.jobs, [station]: [...queue, job] } }, 'produce', qty);
     }
     case 'ACCELERATE': {
       const { station, index, cost, now } = action;
@@ -181,13 +250,13 @@ function reducer(state, action) {
       if (!order || missingFor(order, state.inventory).length) return state;
       let inv = state.inventory;
       for (const i of order.items) inv = addInv(inv, i.id, -i.qty);
-      const gold = orderGold(order, ITEM, state.realm) * (action.double ? 2 : 1);
+      const gold = deliverGold(state, order, action.double, action.now);
       const discovered = order.mystery
         ? [...new Set([...state.discovered, ...order.items.map((i) => i.id)])]
         : state.discovered;
       const realm = state.realm;
       const prosperity = { ...state.prosperity, [realm]: Math.min(ECONOMY.prosperityGoal, (state.prosperity[realm] || 0) + ECONOMY.prosperityPerOrder) };
-      return {
+      const delivered = {
         ...state,
         inventory: inv,
         gold: state.gold + gold,
@@ -198,6 +267,7 @@ function reducer(state, action) {
         clients: state.clients.filter((c) => c.id !== order.id),
         nextClientAt: action.now + ECONOMY.clientArrivalSec * 1000,
       };
+      return bump(bump(delivered, 'deliver'), 'gold', gold);
     }
     case 'REFUSE':
       return {
@@ -224,8 +294,9 @@ function reducer(state, action) {
       const { realm, sector, win, stars, items, page } = action;
       let inv = state.inventory;
       for (const [id, n] of Object.entries(items)) inv = addInv(inv, id, n);
-      let next = { ...state, inventory: inv };
+      let next = bump({ ...state, inventory: inv }, 'play');
       if (!win) return next;
+      next = bump(next, 'sector');
       const realmProg = { ...(state.forest[realm] || {}) };
       const firstWin = !realmProg[sector];
       realmProg[sector] = Math.max(realmProg[sector] || 0, stars);
@@ -235,6 +306,7 @@ function reducer(state, action) {
         if (page && !next.discovered.includes(page)) {
           next.discovered = [...next.discovered, page];
           next.xp += XP_RULES.discovery(ITEM[page].realm);
+          next = bump(next, 'discover');
         } else if (page) next.gold += 50;
       }
       return next;
@@ -274,6 +346,42 @@ function reducer(state, action) {
       const realm = state.realm + 1;
       return { ...state, realm, prosperity: { ...state.prosperity, [realm]: 0 }, clients: [], nextClientAt: action.now + 2000, letter: `realm${realm}` };
     }
+    // ---------- Etapa 5 — retenção ----------
+    case 'DAILY_CLAIM': {
+      if (!dailyAvailable(state, action.now)) return state;
+      const r = DAILY_REWARDS[state.daily.next];
+      return { ...applyReward(state, r), daily: { next: (state.daily.next + 1) % DAILY_REWARDS.length, last: dayKey(action.now) } };
+    }
+    case 'MISSION_CLAIM': {
+      const m = state.missions.list[action.index];
+      if (!m || m.claimed || m.progress < m.target) return state;
+      const cfg = MISSION_POOL.find((p) => p.id === m.id);
+      const list = state.missions.list.map((x, i) => (i === action.index ? { ...x, claimed: true } : x));
+      return { ...applyReward(state, cfg.reward), missions: { ...state.missions, list } };
+    }
+    case 'MISSIONS_BONUS_CLAIM': {
+      const ms = state.missions;
+      if (ms.bonus || !ms.list.length || !ms.list.every((m) => m.claimed)) return state;
+      return { ...applyReward(state, MISSIONS_BONUS), missions: { ...ms, bonus: true } };
+    }
+    case 'COLLECTION_CLAIM': {
+      const col = COLLECTIONS.find((c) => c.id === action.id);
+      if (!col || !collectionStatus(state, col).done || state.collections.includes(col.id)) return state;
+      return { ...state, crystals: state.crystals + col.reward, collections: [...state.collections, col.id] };
+    }
+    case 'FEVER_START': {
+      // Febre começa: 10 min de produção 2x e +100% de ouro. O que já está produzindo também acelera.
+      const now = action.now;
+      const jobs = {};
+      for (const [st, q] of Object.entries(state.jobs)) {
+        jobs[st] = q.map((j) => (j.end > now ? { ...j, end: now + Math.round((j.end - now) / FEVER.speed) } : j));
+      }
+      const until = now + FEVER.durationMs;
+      return { ...state, jobs, fever: { until, offerUntil: 0, nextOfferAt: until + FEVER.intervalMs } };
+    }
+    case 'FEVER_DISMISS':
+      return { ...state, fever: { ...state.fever, offerUntil: 0, nextOfferAt: action.now + FEVER.intervalMs } };
+
     case 'CLOSE_LETTER':
       return { ...state, letter: null };
 
@@ -291,8 +399,12 @@ export function GameProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, null, () => {
     const saved = loadSave();
     const base = newGame();
-    if (!saved || saved.version !== SAVE_VERSION) return base;
-    return { ...base, ...saved, jobs: { ...base.jobs, ...(saved.jobs || {}) }, stations: { ...base.stations, ...(saved.stations || {}) } };
+    if (!saved || saved.version !== SAVE_VERSION) return { ...base, fever: { ...base.fever, nextOfferAt: Date.now() + FEVER.firstDelayMs } };
+    const merged = { ...base, ...saved, jobs: { ...base.jobs, ...(saved.jobs || {}) }, stations: { ...base.stations, ...(saved.stations || {}) } };
+    // A primeira oferta da Febre só aparece uns minutos depois de abrir o jogo
+    const fever = { ...base.fever, ...(saved.fever || {}), offerUntil: 0 };
+    fever.nextOfferAt = Math.max(fever.nextOfferAt, Date.now() + FEVER.firstDelayMs);
+    return { ...merged, fever };
   });
 
   useEffect(() => {

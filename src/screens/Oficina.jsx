@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import Art from '../components/Art.jsx';
-import { useGame } from '../game/GameContext.jsx';
+import { useGame, deliverGold, feverActive, journalBadge } from '../game/GameContext.jsx';
 import useNow, { formatTime } from '../game/useNow.js';
-import { orderGold, missingFor } from '../game/orders.js';
+import { missingFor } from '../game/orders.js';
 import { STATIONS } from '../data/stations.js';
 import { ITEM } from '../data/recipes.js';
 import { XP_RULES } from '../data/levels.js';
@@ -15,6 +15,8 @@ import { t, itemName } from '../i18n/index.js';
 function Station({ id, size = 96, onOpen, style }) {
   const { state, level } = useGame();
   const now = useNow();
+  // Pergaminhos diminuem um pouco quando há 4 ou 5 clientes, para caberem no balcão
+  const scrollW = state.clients.length <= 3 ? 68 : state.clients.length === 4 ? 56 : 44;
   const st = STATIONS[id];
   const lvl = state.stations[id] || 0;
   const jobs = state.jobs[id] || [];
@@ -54,13 +56,13 @@ const SPOTS = {
   forja: { left: '74%', top: '16%', size: 104 },
 };
 
-export default function Oficina() {
+export default function Oficina({ onJournal }) {
   const { state, dispatch, level } = useGame();
   const [panel, setPanel] = useState(null); // { kind: 'station'|'order'|'list', id }
   const [reward, setReward] = useState(null); // { order, gold, xp }
 
   const askDeliver = (order) => {
-    const gold = orderGold(order, ITEM, state.realm);
+    const gold = deliverGold(state, order, false);
     setPanel(null);
     setReward({ order, gold, xp: Math.max(5, XP_RULES.order(gold)) });
   };
@@ -78,6 +80,11 @@ export default function Oficina() {
   };
 
   const openOrder = panel?.kind === 'order' ? state.clients.find((c) => c.id === panel.id) : null;
+  const now = useNow();
+  // Pergaminhos diminuem um pouco quando há 4 ou 5 clientes, para caberem no balcão
+  const scrollW = state.clients.length <= 3 ? 68 : state.clients.length === 4 ? 56 : 44;
+  const fever = feverActive(state, now);
+  const badge = journalBadge(state, level, now);
   const readyCount = state.clients.filter((c) => missingFor(c, state.inventory).length === 0).length;
   // A oficina fica mais bonita com a prosperidade do reino (3 estágios de arte)
   const pros = (state.prosperity[state.realm] || 0) / ECONOMY.prosperityGoal;
@@ -95,8 +102,21 @@ export default function Oficina() {
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#0B081888] via-[#0B081833] to-[#0B081866] pointer-events-none" />
 
-      <div className="relative z-10 flex items-center">
+      <div className="relative z-10 flex items-center gap-2">
         <span className="text-sm font-semibold text-[#F3E6FF] bg-[#0B0818aa] rounded-full px-3 py-1.5 truncate">{state.profile.shopName}</span>
+        <div className="flex-grow" />
+        {fever && (
+          <span className="text-sm font-bold text-white bg-gradient-to-r from-[#FF8A3D] to-[#C2410C] rounded-full px-3 py-1.5 shrink-0">
+            {t('fever.active', { t: formatTime((state.fever.until - now) / 1000) })}
+          </span>
+        )}
+        {/* Diário do mago: presentes diários, missões e coleções */}
+        <button type="button" onClick={onJournal} aria-label={t('diario.title')} className="relative shrink-0">
+          <Art src="ui/diario.png" label="Diário" className="w-[48px] h-[48px]" rounded="rounded-2xl" />
+          {badge > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#E11D48] text-white text-xs font-bold flex items-center justify-center border-2 border-noite">{badge}</span>
+          )}
+        </button>
       </div>
 
       {/* Estações no chão da oficina */}
@@ -110,18 +130,18 @@ export default function Oficina() {
 
       {/* Bancada: pedidos em cima do balcão (chegando da esquerda para a direita), mago do lado de cá */}
       <div className="relative mt-auto -mx-3.5 h-[200px] shrink-0">
-        <div className="absolute z-[3] left-0 right-0 bottom-[52px] flex items-end gap-0.5 pl-[116px] pr-[62px] overflow-x-auto">
+        <div className="absolute z-[3] left-0 right-0 bottom-[52px] flex items-end gap-0.5 overflow-x-auto" style={{ paddingLeft: state.clients.length > 3 ? 100 : 116, paddingRight: 56 }}>
           {state.clients.map((c, idx) => {
             const ready = missingFor(c, state.inventory).length === 0;
             return (
-              <button key={c.id} type="button" onClick={() => tapClient(c)} className="flex flex-col items-center w-[68px] shrink-0">
+              <button key={c.id} type="button" onClick={() => tapClient(c)} className="flex flex-col items-center shrink-0" style={{ width: scrollW }}>
                 {/* Pedido no pergaminho */}
-                <div className="relative w-[68px] h-[82px] drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]">
+                <div className="relative drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]" style={{ width: scrollW, height: scrollW * 1.2, fontSize: scrollW / 7 }}>
                   <img src={`/assets/ui/pedido-${(idx % 4) + 1}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-fill" />
-                  <span className="absolute left-[56%] top-[44%] bg-[#5B2A86] text-white text-[10px] font-bold rounded-full px-1 leading-[14px]">
+                  <span className="absolute left-[56%] top-[44%] bg-[#5B2A86] text-white text-[1em] font-bold rounded-full px-1 leading-[1.4]">
                     {c.items.reduce((a, i) => a + i.qty, 0)}×
                   </span>
-                  <span className="absolute left-[7%] right-[7%] top-[62%] bottom-[5%] flex flex-col items-center justify-center text-center text-[#4A2A0E] text-[9.5px] font-bold leading-[1.1] overflow-hidden">
+                  <span className="absolute left-[7%] right-[7%] top-[62%] bottom-[5%] flex flex-col items-center justify-center text-center text-[#4A2A0E] text-[0.95em] font-bold leading-[1.1] overflow-hidden">
                     {c.items.map((i) => <span key={i.id} className="truncate max-w-full">{i.qty} {itemLabel(c, i.id)}</span>)}
                   </span>
                   {ready && <span className="absolute top-[2%] right-[2%] w-4 h-4 rounded-full bg-verde border-2 border-white" aria-label={t('order.ready')} />}

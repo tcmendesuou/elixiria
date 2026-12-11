@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useGame, dailyAvailable } from './game/GameContext.jsx';
 import Diario from './screens/Diario.jsx';
 import FeverOffer from './components/FeverOffer.jsx';
+import CloudSync, { flushCloud } from './cloud/CloudSync.jsx';
+import EmailLogin from './components/EmailLogin.jsx';
+import { useAuth, loginGoogle, logout, authErrorKey } from './cloud/auth.jsx';
+import { clearMeta } from './cloud/cloudSave.js';
 import Onboarding, { Abertura } from './screens/Onboarding.jsx';
 import Hud from './components/Hud.jsx';
 import NavBar from './components/NavBar.jsx';
@@ -17,7 +21,10 @@ import { t } from './i18n/index.js';
 
 export default function App() {
   const { state, dispatch } = useGame();
+  const { user } = useAuth();
   const [menu, setMenu] = useState(false);
+  const [menuMsg, setMenuMsg] = useState('');
+  const [emailOpen, setEmailOpen] = useState(false);
   const [started, setStarted] = useState(false);
   const [tab, setTab] = useState('oficina');
   const [playing, setPlaying] = useState(null); // setor da floresta em jogo
@@ -63,11 +70,60 @@ export default function App() {
       {inGame && tab === 'oficina' && !journal && !menu && <FeverOffer />}
       {journal && <Diario startTab={journal} onClose={() => setJournal(null)} />}
       {menu && (
-        <Sheet title={t('menu.title')} onClose={() => setMenu(false)}>
-          <p className="text-sm text-texto2">{t('menu.logoutText')}</p>
-          <Button kind="ghost" onClick={() => { setMenu(false); setTab('oficina'); dispatch({ type: 'LOGOUT' }); setStarted(false); }}>{t('menu.logout')}</Button>
+        <Sheet title={t('menu.title')} onClose={() => { setMenu(false); setMenuMsg(''); }}>
+          {user ? (
+            <>
+              {/* Conta conectada: o progresso fica salvo na nuvem */}
+              <p className="text-sm text-texto2">{t('menu.connected', { email: user.email || '' })}</p>
+              <p className="text-sm text-texto2">{t('menu.cloudLogoutText')}</p>
+              <Button
+                kind="ghost"
+                onClick={async () => {
+                  await flushCloud();
+                  await logout();
+                  clearMeta();
+                  setMenu(false);
+                  setTab('oficina');
+                  dispatch({ type: 'RESET' });
+                  setStarted(false);
+                }}
+              >
+                {t('menu.logout')}
+              </Button>
+            </>
+          ) : (
+            <>
+              {/* Convidado: pode ligar uma conta sem perder o que já jogou */}
+              <p className="text-sm text-texto2">{t('menu.guestText')}</p>
+              {menuMsg && <p className="text-sm text-[#FB7185] text-center">{menuMsg}</p>}
+              <Button
+                onClick={async () => {
+                  setMenuMsg('');
+                  try {
+                    await loginGoogle();
+                    dispatch({ type: 'SET_ACCOUNT', account: 'google' });
+                    setMenu(false);
+                  } catch (e) {
+                    setMenuMsg(t(authErrorKey(e)));
+                  }
+                }}
+              >
+                {t('menu.connectGoogle')}
+              </Button>
+              <Button kind="magic" onClick={() => setEmailOpen(true)}>{t('menu.connectEmail')}</Button>
+              <p className="text-sm text-texto2 mt-2">{t('menu.logoutText')}</p>
+              <Button kind="ghost" onClick={() => { setMenu(false); setTab('oficina'); dispatch({ type: 'LOGOUT' }); setStarted(false); }}>{t('menu.backToStart')}</Button>
+            </>
+          )}
         </Sheet>
       )}
+      {emailOpen && (
+        <EmailLogin
+          onClose={() => setEmailOpen(false)}
+          onDone={() => { setEmailOpen(false); setMenu(false); dispatch({ type: 'SET_ACCOUNT', account: 'email' }); }}
+        />
+      )}
+      <CloudSync />
     </div>
   );
 }

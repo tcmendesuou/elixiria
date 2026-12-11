@@ -385,6 +385,10 @@ function reducer(state, action) {
     case 'CLOSE_LETTER':
       return { ...state, letter: null };
 
+    case 'LOAD_SAVE':
+      // Troca o progresso deste celular pelo da nuvem
+      return hydrate(action.state);
+
     case 'RESET':
       clearSave();
       return newGame();
@@ -393,19 +397,21 @@ function reducer(state, action) {
   }
 }
 
+// Junta um save (local ou da nuvem) com os valores padrão de um jogo novo
+function hydrate(saved) {
+  const base = newGame();
+  if (!saved || saved.version !== SAVE_VERSION) return { ...base, fever: { ...base.fever, nextOfferAt: Date.now() + FEVER.firstDelayMs } };
+  const merged = { ...base, ...saved, jobs: { ...base.jobs, ...(saved.jobs || {}) }, stations: { ...base.stations, ...(saved.stations || {}) } };
+  // A primeira oferta da Febre só aparece uns minutos depois de abrir o jogo
+  const fever = { ...base.fever, ...(saved.fever || {}), offerUntil: 0 };
+  fever.nextOfferAt = Math.max(fever.nextOfferAt, Date.now() + FEVER.firstDelayMs);
+  return { ...merged, fever };
+}
+
 const GameContext = createContext(null);
 
 export function GameProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, null, () => {
-    const saved = loadSave();
-    const base = newGame();
-    if (!saved || saved.version !== SAVE_VERSION) return { ...base, fever: { ...base.fever, nextOfferAt: Date.now() + FEVER.firstDelayMs } };
-    const merged = { ...base, ...saved, jobs: { ...base.jobs, ...(saved.jobs || {}) }, stations: { ...base.stations, ...(saved.stations || {}) } };
-    // A primeira oferta da Febre só aparece uns minutos depois de abrir o jogo
-    const fever = { ...base.fever, ...(saved.fever || {}), offerUntil: 0 };
-    fever.nextOfferAt = Math.max(fever.nextOfferAt, Date.now() + FEVER.firstDelayMs);
-    return { ...merged, fever };
-  });
+  const [state, dispatch] = useReducer(reducer, null, () => hydrate(loadSave()));
 
   useEffect(() => {
     writeSave(state);

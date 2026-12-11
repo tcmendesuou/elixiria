@@ -4,6 +4,8 @@ import Stage, { Spot } from '../components/Stage.jsx';
 import { useGame } from '../game/GameContext.jsx';
 import { t } from '../i18n/index.js';
 import { CHARACTERS, genderOf } from '../data/characters.js';
+import EmailLogin from '../components/EmailLogin.jsx';
+import { loginGoogle, authErrorKey } from '../cloud/auth.jsx';
 
 const A = (p) => `/assets/${p}`;
 
@@ -39,6 +41,21 @@ export function Abertura({ onStart }) {
 function Entrar({ onNext }) {
   const { dispatch } = useGame();
   const [msg, setMsg] = useState('');
+  const [emailOpen, setEmailOpen] = useState(false);
+  // Se a conta já tiver uma oficina na nuvem, o jogo carrega ela e pula o resto das telas
+  const done = (account) => {
+    dispatch({ type: 'SET_ACCOUNT', account });
+    onNext();
+  };
+  const google = async () => {
+    setMsg('');
+    try {
+      await loginGoogle();
+      done('google');
+    } catch (e) {
+      setMsg(t(authErrorKey(e)));
+    }
+  };
   const ImgBtn = ({ src, label, onClick }) => (
     <button type="button" onClick={onClick} aria-label={label} className="w-full max-w-[340px] active:scale-[0.97] transition-transform">
       <img src={A(src)} alt={label} className="w-full h-auto" draggable={false} />
@@ -54,11 +71,12 @@ function Entrar({ onNext }) {
       </div>
       <div className="relative mt-auto px-6 pb-10 flex flex-col items-center gap-2">
         {msg && <p className="text-center text-sm text-ouro bg-[#0B0818cc] rounded-xl px-3 py-1.5">{msg}</p>}
-        <ImgBtn src="ui/btn-google.webp" label={t('login.google')} onClick={() => setMsg(t('login.soon'))} />
-        <ImgBtn src="ui/btn-email.webp" label={t('login.email')} onClick={() => setMsg(t('login.soon'))} />
+        <ImgBtn src="ui/btn-google.webp" label={t('login.google')} onClick={google} />
+        <ImgBtn src="ui/btn-email.webp" label={t('login.email')} onClick={() => setEmailOpen(true)} />
         <ImgBtn src="ui/btn-convidado.webp" label={t('login.guest')} onClick={() => { dispatch({ type: 'SET_ACCOUNT', account: 'guest' }); onNext(); }} />
         <p className="text-center text-[13px] text-[#E4DEFF]">{t('login.later')}</p>
       </div>
+      {emailOpen && <EmailLogin onClose={() => setEmailOpen(false)} onDone={() => { setEmailOpen(false); done('email'); }} />}
     </div>
   );
 }

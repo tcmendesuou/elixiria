@@ -6,6 +6,7 @@ import { STATIONS } from '../data/stations.js';
 import { ECONOMY } from '../data/economy.js';
 import { makeOrder, orderGold, missingFor, pickClient } from './orders.js';
 import { CLIENT } from '../data/clients.js';
+import { sectorsOf } from '../data/forest.js';
 import { ROYAL, TRAVEL_DISCOVERIES, LAST_V1_REALM } from '../data/royal.js';
 import { dayKey, DAILY_REWARDS, MISSION_POOL, MISSIONS_PER_DAY, MISSIONS_FROM_LEVEL, MISSIONS_BONUS, COLLECTIONS, FEVER } from '../data/retention.js';
 
@@ -23,7 +24,7 @@ export function newGame() {
     hints: 1,
     xp: 0,
     realm: 1,
-    discovered: [...BASE_IDS],
+    discovered: [...BASE_IDS, 'semente', 'orvalho', 'penugem'], // os silvestres do presente já contam como descobertos
     // Presente do mestre: alguns silvestres até a floresta chegar
     inventory: { semente: 5, orvalho: 3, penugem: 2 }, // base é infinita e não entra aqui
     stations: { caldeirao: 1, estufa: 0, alambique: 0, forja: 0 }, // nível de cada estação
@@ -212,7 +213,7 @@ function reducer(state, action) {
     case 'ADD_ITEMS': {
       let inv = state.inventory;
       for (const [id, n] of Object.entries(action.items)) inv = addInv(inv, id, n);
-      return { ...state, inventory: inv };
+      return { ...state, inventory: inv, discovered: learnWild(state.discovered, Object.keys(action.items)) };
     }
     case 'ADD_GOLD':
       return { ...state, gold: state.gold + action.amount };
@@ -301,7 +302,7 @@ function reducer(state, action) {
       const { realm, sector, win, stars, items, page } = action;
       let inv = state.inventory;
       for (const [id, n] of Object.entries(items)) inv = addInv(inv, id, n);
-      let next = bump({ ...state, inventory: inv }, 'play');
+      let next = bump({ ...state, inventory: inv, discovered: learnWild(state.discovered, Object.keys(items)) }, 'play');
       if (!win) return next;
       next = bump(next, 'sector');
       const realmProg = { ...(state.forest[realm] || {}) };
@@ -404,6 +405,12 @@ function reducer(state, action) {
   }
 }
 
+// Silvestre (ingrediente da floresta) conta como descoberto na primeira vez que o jogador pega
+function learnWild(discovered, ids) {
+  const add = ids.filter((id) => ITEM[id]?.type === 'silvestre' && !discovered.includes(id));
+  return add.length ? [...discovered, ...add] : discovered;
+}
+
 // Junta um save (local ou da nuvem) com os valores padrão de um jogo novo
 function hydrate(saved) {
   const base = newGame();
@@ -415,7 +422,13 @@ function hydrate(saved) {
   // Pedidos de saves antigos com clientes que não existem mais (Merlin, Luna...) ganham um cliente novo do reino
   const clients = [];
   for (const c of merged.clients || []) clients.push(CLIENT[c.client] ? c : { ...c, client: pickClient({ ...merged, clients }) });
-  return { ...merged, fever, clients };
+  // Saves antigos: silvestres que o jogador já teve (presente do mestre, estoque ou setores vencidos) passam a contar
+  const had = Object.keys(merged.inventory || {});
+  if (merged.onboarded) had.push('semente', 'orvalho', 'penugem');
+  for (const [realm, prog] of Object.entries(merged.forest || {}))
+    for (const s of sectorsOf(Number(realm))) if (prog[s.sector]) had.push(...s.drops);
+  const discovered = learnWild(merged.discovered || base.discovered, had);
+  return { ...merged, fever, clients, discovered };
 }
 
 const GameContext = createContext(null);

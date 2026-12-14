@@ -116,7 +116,22 @@ export default function Lab() {
 
   const oracle = () => {
     const options = discoverableNow(discovered, state.realm, built);
-    if (!options.length) { setResult({ kind: 'info', text: t('lab.oracleNone') }); return; }
+    if (!options.length) {
+      // Nada a descobrir agora: avisa se falta construir uma estação ou achar um ingrediente na floresta
+      const known = new Set(discovered);
+      const left = ITEMS.filter((it) => it.realm === state.realm && !known.has(it.id) && it.type !== 'base');
+      const needStation = left.find((it) => it.type === 'processo' && known.has(it.a) && !built.includes(it.via));
+      const needWild = left.some((it) => it.type === 'silvestre');
+      const text = !left.length
+        ? t('lab.oracleAll')
+        : needStation
+          ? t('lab.oracleStation', { art: needStation.via === 'estufa' || needStation.via === 'forja' ? 'a' : 'o', s: STATIONS[needStation.via].pt })
+          : needWild
+            ? t('lab.oracleForest')
+            : t('lab.oracleNone');
+      setResult({ kind: 'info', text });
+      return;
+    }
     if (state.hints > 0) dispatch({ type: 'USE_HINT' });
     else if (state.gold >= ORACLE_GOLD) dispatch({ type: 'SPEND_GOLD', amount: ORACLE_GOLD });
     else { setResult({ kind: 'info', text: `Oráculo: 1 dica grátis, ou ${ORACLE_GOLD} ouro` }); return; }

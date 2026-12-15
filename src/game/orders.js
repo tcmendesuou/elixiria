@@ -2,14 +2,14 @@ import { ITEMS } from '../data/items.js';
 import { discoverableNow } from '../data/recipes.js';
 import { ECONOMY } from '../data/economy.js';
 import { clientsFor } from '../data/clients.js';
+import { oficinaLevel, oficinaCfg } from '../data/oficina.js';
 
 const rand = (n) => Math.floor(Math.random() * n);
 
-// Escolhe quem chega na bancada: gente do reino atual, mais chique conforme a vila prospera.
+// Escolhe quem chega na bancada: gente do reino atual, mais chique conforme a Oficina cresce.
 // Evita repetir quem já está no balcão e dá preferência ao tier mais alto liberado.
 export function pickClient(state) {
-  const pros = (state.prosperity?.[state.realm] || 0) / ECONOMY.prosperityGoal;
-  const stage = pros >= 0.67 ? 3 : pros >= 0.34 ? 2 : 1;
+  const stage = oficinaLevel(state);
   const busy = new Set(state.clients.map((c) => c.client));
   let pool = clientsFor(state.realm, stage).filter((c) => !busy.has(c.id));
   if (!pool.length) pool = clientsFor(state.realm, stage);
@@ -55,9 +55,10 @@ export function makeOrder(state, level) {
   return { id, client, items, mystery: false };
 }
 
-export function orderGold(order, ITEM, realm) {
+// Ouro do pedido: valor dos itens x reino x nível do cliente (Oficina) x misterioso
+export function orderGold(order, ITEM, state) {
   const base = order.items.reduce((s, i) => s + (ITEM[i.id].value || 10) * i.qty, 0);
-  const mult = ECONOMY.realmGoldMultiplier(realm) * (order.mystery ? 1 + ECONOMY.mysteryBonus : 1);
+  const mult = ECONOMY.realmGoldMultiplier(state.realm) * oficinaCfg(state).mult * (order.mystery ? 1 + ECONOMY.mysteryBonus : 1);
   return Math.round(base * mult);
 }
 

@@ -3,7 +3,7 @@ import Art from '../components/Art.jsx';
 import Button from '../components/Button.jsx';
 import { useGame, travelStatus, canTravel } from '../game/GameContext.jsx';
 import { REALMS } from '../data/realms.js';
-import { ECONOMY } from '../data/economy.js';
+import { oficinaLevel, reformStatus, OFICINA_MAX } from '../data/oficina.js';
 import RoyalPanel, { RoyalBanner } from './RoyalPanel.jsx';
 import { t } from '../i18n/index.js';
 
@@ -16,17 +16,15 @@ function Req({ ok, text }) {
   );
 }
 
-export default function Reino() {
-  const { state, dispatch } = useGame();
+export default function Reino({ onReform }) {
+  const { state, dispatch, level } = useGame();
   const [royalOpen, setRoyalOpen] = useState(false);
   const current = REALMS.find((r) => r.id === state.realm);
   const next = REALMS.find((r) => r.id === state.realm + 1);
-  const prosperityPct = Math.round(((state.prosperity?.[state.realm] || 0) / ECONOMY.prosperityGoal) * 100);
   const travel = travelStatus(state);
-
-  // Estágio da vila pela prosperidade (o mesmo da Oficina)
-  const pros = prosperityPct / 100;
-  const stage = pros >= 0.67 ? 3 : pros >= 0.34 ? 2 : 1;
+  const lvl = oficinaLevel(state);
+  const rs = reformStatus(state, level);
+  const prosperityPct = rs ? Math.round((rs.orders.have / rs.orders.need) * 100) : 100;
   const panel = 'rounded-[18px] border-2 border-[#7A3A7A] bg-gradient-to-b from-[#4A2048] to-[#2E1430]';
 
   return (
@@ -41,30 +39,20 @@ export default function Reino() {
           </div>
         </div>
 
-        {/* Estágios da vila */}
-        <div className="grid grid-cols-3 gap-2">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className={`relative transition ${n === stage ? 'scale-105' : n < stage ? 'opacity-80' : 'opacity-40 grayscale'}`}>
-              <Art src={`scenes/vila-${state.realm}-nivel-${n}.png`} label={t('reino.stage', { n })} className="w-full h-auto aspect-[235/220]" rounded="rounded-xl" />
-              {n === stage && <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 rounded-full bg-verde text-[#04261A] text-[10px] font-bold px-2 py-0.5 whitespace-nowrap">{t('reino.here')}</span>}
-            </div>
-          ))}
-        </div>
-
-        {/* Prosperidade */}
-        <div className={`${panel} px-3 py-2.5 flex items-center gap-3`}>
-          <img src="/assets/ui/icone-prosperidade.webp" alt="" draggable={false} className="w-[54px] h-auto shrink-0" />
+        {/* Oficina: nível no reino e prosperidade (pedidos até a próxima reforma) */}
+        <button type="button" onClick={onReform} className={`${panel} px-3 py-2.5 flex items-center gap-3 text-left`}>
+          <img src="/assets/ui/reforma.webp" alt="" draggable={false} className="w-[54px] h-auto shrink-0" />
           <div className="flex flex-col gap-1.5 flex-grow min-w-0">
             <div className="flex justify-between items-baseline">
-              <span className="text-[17px] font-bold text-white">{t('reino.prosperity')}</span>
-              <span className="text-[15px] font-bold text-[#E9D8FF]">{prosperityPct}%</span>
+              <span className="text-[17px] font-bold text-white">{t('reino.oficina', { n: lvl, max: OFICINA_MAX })}</span>
+              <span className="text-[15px] font-bold text-[#E9D8FF]">{rs ? `${rs.orders.have}/${rs.orders.need}` : t('reform.max')}</span>
             </div>
             <div className="h-3 rounded-full bg-[#14081A] border border-[#5A2A6A] overflow-hidden">
               <div className="h-full rounded-full bg-gradient-to-r from-[#22C55E] to-[#4ADE80]" style={{ width: `${prosperityPct}%` }} />
             </div>
-            <span className="text-[12px] text-[#C9B8F0] leading-snug">{t('reino.prosperityHint')}</span>
+            <span className="text-[12px] text-[#C9B8F0] leading-snug">{!rs ? t('reino.oficinaMax') : rs.ready ? t('reino.oficinaReady') : t('reino.prosperityHint')}</span>
           </div>
-        </div>
+        </button>
 
         {state.infinite ? (
           <div className={`${panel} border-ouro px-3.5 py-3 text-sm text-white`}>{t('reino.infinite')}</div>
@@ -75,8 +63,7 @@ export default function Reino() {
         {travel.available && next && (
           <div className={`${panel} px-3.5 py-3 flex flex-col gap-2`}>
             <span className="font-bold text-white">{t('reino.travelTitle', { r: next.pt })}</span>
-            <Req ok={travel.discoveries.have >= travel.discoveries.need} text={t('reino.reqDiscoveries', { a: Math.min(travel.discoveries.have, travel.discoveries.need), b: travel.discoveries.need })} />
-            <Req ok={travel.prosperity} text={t('reino.reqProsperity')} />
+            <Req ok={travel.oficina} text={t('reino.reqOficina', { n: OFICINA_MAX })} />
             <Req ok={travel.royal} text={t('reino.reqRoyal')} />
             <Button disabled={!canTravel(state)} onClick={() => dispatch({ type: 'TRAVEL', now: Date.now() })}>{t('reino.travel', { r: next.pt })}</Button>
           </div>

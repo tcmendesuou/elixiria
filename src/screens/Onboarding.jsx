@@ -137,15 +137,15 @@ function Personagem({ onNext }) {
 
 function NomeLoja({ onNext }) {
   const { state, dispatch } = useGame();
-  const [name, setName] = useState(state.profile.shopName);
+  const [name, setName] = useState(state.profile.mageName || '');
   const [err, setErr] = useState('');
   const go = () => {
     if (!name.trim()) { setErr(t('shop.empty')); return; }
-    dispatch({ type: 'SET_SHOP_NAME', name: name.trim().slice(0, 24) });
+    dispatch({ type: 'SET_MAGE_NAME', name: name.trim().slice(0, 24) });
     onNext();
   };
   return (
-    <Stage src={A('scenes/nome-oficina.webp')} ratio={941 / 1671}>
+    <Stage src={A('scenes/nome-mago.webp')} ratio={941 / 1671}>
       {/* Campo de texto por cima do campo desenhado na arte */}
       <Spot x={10.2} y={62.3} w={80} h={5.4}>
         <input

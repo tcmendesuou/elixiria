@@ -53,7 +53,7 @@ function OrderBody({ order, onDeliver, onRefuse }) {
   const { state } = useGame();
   const missing = missingFor(order, state.inventory);
   const ready = missing.length === 0;
-  const gold = orderGold(order, ITEM, state.realm);
+  const gold = orderGold(order, ITEM, state);
   return (
     <>
       {/* Cliente */}

@@ -7,8 +7,5 @@ export const ECONOMY = {
   clientArrivalSec: 20, // próximo cliente depois de entregar
   refuseWaitSec: 30, // próximo cliente depois de dispensar
   crystalsPerMinutes: 2, // acelerar: 1 cristal a cada 2 min restantes
-  prosperityGoal: 100, // pontos para encher a prosperidade do reino
-  prosperityPerOrder: 6,
-  maxClients: (level) => (level >= 13 ? 5 : level >= 6 ? 4 : 3),
 };
 

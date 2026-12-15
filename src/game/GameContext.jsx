@@ -7,7 +7,8 @@ import { ECONOMY } from '../data/economy.js';
 import { makeOrder, orderGold, missingFor, pickClient } from './orders.js';
 import { CLIENT } from '../data/clients.js';
 import { sectorsOf } from '../data/forest.js';
-import { ROYAL, TRAVEL_DISCOVERIES, LAST_V1_REALM } from '../data/royal.js';
+import { ROYAL, LAST_V1_REALM } from '../data/royal.js';
+import { OFICINA_MAX, oficinaCfg, oficinaKey, reformStatus } from '../data/oficina.js';
 import { dayKey, DAILY_REWARDS, MISSION_POOL, MISSIONS_PER_DAY, MISSIONS_FROM_LEVEL, MISSIONS_BONUS, COLLECTIONS, FEVER } from '../data/retention.js';
 
 const SAVE_VERSION = 1;
@@ -18,21 +19,20 @@ export function newGame() {
   return {
     version: SAVE_VERSION,
     onboarded: false,
-    profile: { account: null, character: 1, shopName: '' },
+    profile: { account: null, character: 1, mageName: '' },
     gold: 250,
     crystals: 20,
     hints: 1,
     xp: 0,
     realm: 1,
-    discovered: [...BASE_IDS, 'semente', 'orvalho', 'penugem'], // os silvestres do presente já contam como descobertos
-    // Presente do mestre: alguns silvestres até a floresta chegar
-    inventory: { semente: 5, orvalho: 3, penugem: 2 }, // base é infinita e não entra aqui
+    discovered: [...BASE_IDS], // silvestres só contam quando o jogador acha na floresta
+    inventory: {}, // base é infinita e não entra aqui
     stations: { caldeirao: 1, estufa: 0, alambique: 0, forja: 0 }, // nível de cada estação
     jobs: { caldeirao: [], estufa: [], alambique: [], forja: [] }, // produções em andamento
     clients: [], // pedidos na bancada, da esquerda para a direita
     nextClientAt: 0,
     ordersServed: 0,
-    prosperity: { 1: 0 },
+    oficina: { level: 1, orders: 0 }, // nível da Oficina no reino atual e pedidos entregues neste nível (prosperidade)
     forest: {}, // { reino: { setor: estrelas } }
     royal: null, // Encomenda Real em andamento: { realm, step, deadline }
     royalDone: {}, // { reino: true }
@@ -61,7 +61,7 @@ export function jobDuration(state, station, itemId, qty, now = Date.now()) {
 // Ouro de um pedido com os bônus (Febre e Coletar 2x), respeitando o teto de 3x
 export function deliverGold(state, order, double, now = Date.now()) {
   const mult = Math.min(FEVER.maxGoldMult, 1 + (double ? 1 : 0) + (feverActive(state, now) ? FEVER.goldBonus : 0));
-  return Math.round(orderGold(order, ITEM, state.realm) * mult);
+  return Math.round(orderGold(order, ITEM, state) * mult);
 }
 
 // ---------- Retenção ----------
@@ -117,21 +117,25 @@ export function realmDiscoveries(state, realm = state.realm) {
   return state.discovered.filter((id) => ITEM[id].realm === realm && ITEM[id].type !== 'base').length;
 }
 
-// Requisitos para viajar ao próximo reino
+// Requisitos para viajar ao próximo reino: Oficina no nível máximo do reino + Encomenda Real entregue
 export function travelStatus(state) {
   const realm = state.realm;
-  const need = TRAVEL_DISCOVERIES[realm];
   return {
     available: realm < LAST_V1_REALM,
-    discoveries: { have: realmDiscoveries(state), need: need || 0 },
-    prosperity: (state.prosperity[realm] || 0) >= ECONOMY.prosperityGoal,
+    oficina: (state.oficina?.level || 1) >= OFICINA_MAX,
     royal: !!state.royalDone[realm],
   };
 }
 
 export function canTravel(state) {
   const s = travelStatus(state);
-  return s.available && s.discoveries.have >= s.discoveries.need && s.prosperity && s.royal;
+  return s.available && s.oficina && s.royal;
+}
+
+// Nível de estação liberado pela Oficina?
+export function stationLevelAllowed(state, station, lvl) {
+  const cfg = STATIONS[station]?.levels[lvl];
+  return !!cfg && oficinaKey(state) >= cfg.at;
 }
 
 function addInv(inv, id, n) {
@@ -182,7 +186,7 @@ function tick(state, now) {
   // Clientes chegando (um por vez)
   if (next.onboarded) {
     const level = levelFromXp(next.xp);
-    if (next.clients.length < ECONOMY.maxClients(level) && now >= next.nextClientAt) {
+    if (next.clients.length < oficinaCfg(next).clients && now >= next.nextClientAt) {
       const order = makeOrder(next, level);
       next = { ...next, clients: [...next.clients, order], nextClientAt: now + 2500 };
     }
@@ -196,8 +200,8 @@ function reducer(state, action) {
       return { ...state, profile: { ...state.profile, account: action.account } };
     case 'SET_CHARACTER':
       return { ...state, profile: { ...state.profile, character: action.character } };
-    case 'SET_SHOP_NAME':
-      return { ...state, profile: { ...state.profile, shopName: action.name } };
+    case 'SET_MAGE_NAME':
+      return { ...state, profile: { ...state.profile, mageName: action.name } };
     case 'LOGOUT':
       // Sai da conta e volta para as telas iniciais (o progresso da oficina fica salvo)
       return { ...state, onboarded: false, profile: { ...state.profile, account: null } };
@@ -244,8 +248,14 @@ function reducer(state, action) {
     case 'BUILD_STATION': {
       const lvl = state.stations[action.station];
       const cfg = STATIONS[action.station].levels[lvl + 1];
-      if (!cfg || state.gold < cfg.cost) return state;
+      if (!cfg || state.gold < cfg.cost || !stationLevelAllowed(state, action.station, lvl + 1)) return state;
       return { ...state, gold: state.gold - cfg.cost, stations: { ...state.stations, [action.station]: lvl + 1 } };
+    }
+    case 'REFORM_OFICINA': {
+      // Reforma: paga o ouro, sobe um nível e a prosperidade (pedidos) começa de novo
+      const st = reformStatus(state, levelFromXp(state.xp));
+      if (!st || !st.ready) return state;
+      return { ...state, gold: state.gold - st.next.gold, oficina: { level: st.next.level, orders: 0 }, letter: 'reform' };
     }
 
     case 'DELIVER': {
@@ -257,15 +267,14 @@ function reducer(state, action) {
       const discovered = order.mystery
         ? [...new Set([...state.discovered, ...order.items.map((i) => i.id)])]
         : state.discovered;
-      const realm = state.realm;
-      const prosperity = { ...state.prosperity, [realm]: Math.min(ECONOMY.prosperityGoal, (state.prosperity[realm] || 0) + ECONOMY.prosperityPerOrder) };
+      const oficina = { ...state.oficina, orders: (state.oficina?.orders || 0) + 1 };
       const delivered = {
         ...state,
         inventory: inv,
         gold: state.gold + gold,
         xp: state.xp + Math.max(5, XP_RULES.order(gold)),
         discovered,
-        prosperity,
+        oficina,
         ordersServed: state.ordersServed + 1,
         clients: state.clients.filter((c) => c.id !== order.id),
         nextClientAt: action.now + ECONOMY.clientArrivalSec * 1000,
@@ -352,7 +361,8 @@ function reducer(state, action) {
     case 'TRAVEL': {
       if (!canTravel(state)) return state;
       const realm = state.realm + 1;
-      return { ...state, realm, prosperity: { ...state.prosperity, [realm]: 0 }, clients: [], nextClientAt: action.now + 2000, letter: `realm${realm}` };
+      // Oficina nova no próximo reino (as estações vão junto, no nível em que estão)
+      return { ...state, realm, oficina: { level: 1, orders: 0 }, clients: [], nextClientAt: action.now + 2000, letter: `realm${realm}` };
     }
     // ---------- Etapa 5 — retenção ----------
     case 'DAILY_CLAIM': {
@@ -416,6 +426,11 @@ function hydrate(saved) {
   const base = newGame();
   if (!saved || saved.version !== SAVE_VERSION) return { ...base, fever: { ...base.fever, nextOfferAt: Date.now() + FEVER.firstDelayMs } };
   const merged = { ...base, ...saved, jobs: { ...base.jobs, ...(saved.jobs || {}) }, stations: { ...base.stations, ...(saved.stations || {}) } };
+  // Saves de antes da Oficina: a prosperidade da vila vira pedidos da Oficina nível 1
+  if (!saved.oficina) merged.oficina = { level: 1, orders: Math.round((saved.prosperity?.[merged.realm] || 0) / 6) };
+  delete merged.prosperity;
+  merged.profile = { ...base.profile, ...(saved.profile || {}) };
+  delete merged.profile.shopName;
   // A primeira oferta da Febre só aparece uns minutos depois de abrir o jogo
   const fever = { ...base.fever, ...(saved.fever || {}), offerUntil: 0 };
   fever.nextOfferAt = Math.max(fever.nextOfferAt, Date.now() + FEVER.firstDelayMs);
@@ -424,7 +439,6 @@ function hydrate(saved) {
   for (const c of merged.clients || []) clients.push(CLIENT[c.client] ? c : { ...c, client: pickClient({ ...merged, clients }) });
   // Saves antigos: silvestres que o jogador já teve (presente do mestre, estoque ou setores vencidos) passam a contar
   const had = Object.keys(merged.inventory || {});
-  if (merged.onboarded) had.push('semente', 'orvalho', 'penugem');
   for (const [realm, prog] of Object.entries(merged.forest || {}))
     for (const s of sectorsOf(Number(realm))) if (prog[s.sector]) had.push(...s.drops);
   const discovered = learnWild(merged.discovered || base.discovered, had);

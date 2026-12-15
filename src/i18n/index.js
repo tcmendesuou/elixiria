@@ -11,7 +11,7 @@ export function setLang(lang) {
 
 export function t(key, vars = {}) {
   let s = LANGS[current][key] ?? key;
-  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+  for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
   return s;
 }
 

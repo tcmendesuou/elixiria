@@ -1,39 +1,37 @@
-// Aba Estações da Tabela Mestre. Nível 0 = ainda não construída.
+// Aba Estações da planilha. Nível 0 = ainda não construída.
+// "at" = reino*10 + nível da Oficina em que o nível da estação libera (21 = Oficina R2·nv1).
+// Quem já passou daquele ponto (ex.: reino 3) continua podendo construir.
 export const STATIONS = {
   caldeirao: {
     pt: 'Caldeirão', en: 'Cauldron',
     levels: [
       null,
-      { cost: 0, queues: 1, batch: 10, speed: 1.0 },
-      { cost: 1500, queues: 2, batch: 15, speed: 1.1, mageLevel: 5 },
-      { cost: 8000, queues: 3, batch: 20, speed: 1.2, mageLevel: 10 },
+      { cost: 0, queues: 1, batch: 10, speed: 1.0, at: 11 },
+      { cost: 4500, queues: 2, batch: 15, speed: 1.1, at: 13 },
+      { cost: 24000, queues: 3, batch: 20, speed: 1.2, at: 23 },
     ],
-    unlock: { realm: 1, mageLevel: 1 },
   },
   estufa: {
     pt: 'Estufa', en: 'Greenhouse',
     levels: [
       null,
-      { cost: 600, queues: 1, batch: 10, speed: 1.0 },
-      { cost: 3000, queues: 2, batch: 15, speed: 1.1, mageLevel: 8 },
-      { cost: 12000, queues: 3, batch: 20, speed: 1.2, mageLevel: 14 },
+      { cost: 1800, queues: 1, batch: 10, speed: 1.0, at: 12 },
+      { cost: 9000, queues: 2, batch: 15, speed: 1.1, at: 22 },
+      { cost: 36000, queues: 3, batch: 20, speed: 1.2, at: 32 },
     ],
-    unlock: { realm: 1, mageLevel: 3 },
   },
   alambique: {
     pt: 'Alambique', en: 'Alembic',
     levels: [
       null,
-      { cost: 2500, queues: 1, batch: 10, speed: 1.0 },
-      { cost: 9000, queues: 2, batch: 15, speed: 1.1, mageLevel: 11 },
-      { cost: 20000, queues: 3, batch: 20, speed: 1.2, mageLevel: 16 },
+      { cost: 7500, queues: 1, batch: 10, speed: 1.0, at: 21 },
+      { cost: 27000, queues: 2, batch: 15, speed: 1.1, at: 23 },
+      { cost: 60000, queues: 3, batch: 20, speed: 1.2, at: 33 },
     ],
-    unlock: { realm: 2, mageLevel: 8 },
   },
   forja: {
     pt: 'Forja', en: 'Forge',
-    levels: [null],
-    unlock: { realm: 5, mageLevel: 99 }, // v1.1
+    levels: [null, { cost: 0, queues: 1, batch: 10, speed: 1.0, at: 99 }], // v1.1
   },
 };
 

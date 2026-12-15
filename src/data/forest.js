@@ -1,5 +1,5 @@
 // Aba Floresta da Tabela Mestre: 15 setores por reino.
-export const SECTORS = [
+const BASE_SECTORS = [
   {"realm": 1, "sector": 1, "goal": {"type": "collect", "target": 13, "chest": false}, "moves": 20, "obstacle": "Musgo", "drops": ["semente", "orvalho", "penugem"], "chestReward": false, "page": "lama", "freeLife": true, "royal": false},
   {"realm": 1, "sector": 2, "goal": {"type": "blocks", "target": 10, "chest": false}, "moves": 21, "obstacle": "Terra batida", "drops": ["semente", "orvalho", "penugem"], "chestReward": false, "page": "vapor", "freeLife": true, "royal": false},
   {"realm": 1, "sector": 3, "goal": {"type": "blocks", "target": 11, "chest": false}, "moves": 21, "obstacle": "Musgo", "drops": ["semente", "orvalho", "penugem"], "chestReward": false, "page": "lava", "freeLife": true, "royal": false},
@@ -46,5 +46,33 @@ export const SECTORS = [
   {"realm": 3, "sector": 14, "goal": {"type": "blocks", "target": 22, "chest": false}, "moves": 29, "obstacle": "Rocha de cristal", "drops": ["cristal", "po_estelar", "perola", "gelo", "frasco"], "chestReward": false, "page": "pocao_sono", "freeLife": false, "royal": false},
   {"realm": 3, "sector": 15, "goal": {"type": "blocks", "target": 27, "chest": true}, "moves": 30, "obstacle": "Gelo", "drops": ["cristal", "po_estelar", "perola", "gelo", "frasco"], "chestReward": true, "page": "pocao_invis", "freeLife": false, "royal": true}
 ];
+
+// Dificuldade por reino (planilha, aba Reinos): a meta sobe e as jogadas descem a cada setor.
+// Setores 5, 10 e 15 têm 1 jogada a menos. Metas de "coletar" usam 70% (é uma cor só).
+export const DIFFICULTY = {
+  1: { goal: [15, 40], moves: [22, 18], colors: 5, layers: [1, 2] },
+  2: { goal: [25, 55], moves: [20, 16], colors: 6, layers: [2, 3] },
+  3: { goal: [35, 65], moves: [18, 15], colors: 6, layers: [3, 3] },
+};
+const COLLECT_FACTOR = 0.7;
+const lerp = ([a, b], sector) => a + ((sector - 1) * (b - a)) / 14;
+
+// Silvestres espalhados: o 1º cai desde o setor 1, o 2º a partir do 4 e o 3º a partir do 7
+const WILD = { 1: ['semente', 'orvalho', 'penugem'], 2: ['cogumelo', 'flor_lunar', 'raiz'], 3: ['cristal', 'po_estelar', 'perola'] };
+const wildFrom = (id, realm) => [1, 4, 7][WILD[realm].indexOf(id)] || 1;
+
+export const SECTORS = BASE_SECTORS.map((s) => {
+  const d = DIFFICULTY[s.realm];
+  const target = Math.round(lerp(d.goal, s.sector) * (s.goal.type === 'collect' ? COLLECT_FACTOR : 1));
+  return {
+    ...s,
+    goal: { ...s.goal, target },
+    moves: Math.round(lerp(d.moves, s.sector)) - (s.sector % 5 === 0 ? 1 : 0),
+    drops: s.drops.filter((id) => !WILD[s.realm].includes(id) || s.sector >= wildFrom(id, s.realm)),
+    freeLife: false, // toda partida custa 1 vida
+    colors: d.colors,
+    layers: d.layers,
+  };
+});
 
 export const sectorsOf = (realm) => SECTORS.filter((s) => s.realm === realm);

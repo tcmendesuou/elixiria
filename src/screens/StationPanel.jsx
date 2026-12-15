@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Art from '../components/Art.jsx';
-import { useGame, canProduce, jobDuration } from '../game/GameContext.jsx';
+import { useGame, canProduce, jobDuration, stationLevelAllowed } from '../game/GameContext.jsx';
+import { keyLabel } from '../data/oficina.js';
 import useNow, { formatTime } from '../game/useNow.js';
 import { ITEMS } from '../data/items.js';
 import { ITEM, ingredientsOf } from '../data/recipes.js';
@@ -88,16 +89,14 @@ export default function StationPanel({ station, onClose }) {
 
   // Ainda não construída
   if (!cfg) {
-    const realmOk = state.realm >= st.unlock.realm;
-    const levelOk = level >= st.unlock.mageLevel;
     const first = st.levels[1];
+    const allowed = stationLevelAllowed(state, station, 1);
     return (
       <Frame onClose={onClose}>
         <Hero station={station} lvl={1} title={st.pt} subtitle={t('station.notBuilt')} onClose={onClose} />
         <div className="px-3 pt-2 pb-4 flex flex-col gap-3 items-center">
-          {!realmOk && <p className="text-center text-[#E4DEFF]">{t('oficina.lockedRealm', { n: st.unlock.realm })}</p>}
-          {realmOk && !levelOk && <p className="text-center text-[#E4DEFF]">{t('oficina.lockedLevel', { n: st.unlock.mageLevel })}</p>}
-          {realmOk && levelOk && first && (
+          {!allowed && first && <p className="text-center text-[#E4DEFF]">{t('oficina.lockedOficina', { k: keyLabel(first.at) })}</p>}
+          {allowed && first && (
             <ImgButton
               src="ui/botao-evoluir.webp"
               ratio="566/80"
@@ -238,11 +237,11 @@ export default function StationPanel({ station, onClose }) {
             textLeft="17%"
             className="w-full"
             textClass="text-[15px] text-[#FBE7B5]"
-            disabled={state.gold < nextCfg.cost || (nextCfg.mageLevel && level < nextCfg.mageLevel)}
+            disabled={state.gold < nextCfg.cost || !stationLevelAllowed(state, station, lvl + 1)}
             onClick={() => dispatch({ type: 'BUILD_STATION', station })}
           >
-            {nextCfg.mageLevel && level < nextCfg.mageLevel
-              ? t('station.upgradeLocked', { n: lvl + 1, m: nextCfg.mageLevel })
+            {!stationLevelAllowed(state, station, lvl + 1)
+              ? t('station.upgradeLocked', { n: lvl + 1, k: keyLabel(nextCfg.at) })
               : t('station.upgrade', { n: lvl + 1, cost: nextCfg.cost.toLocaleString('pt-BR') })}
           </ImgButton>
         )}

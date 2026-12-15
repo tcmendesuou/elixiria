@@ -112,7 +112,9 @@ export default function Floresta({ onPlay }) {
   }, [segH]);
 
   const play = (s) => {
-    if (!s.freeLife && lives <= 0) { setNoLives(true); return; }
+    // Toda partida custa 1 vida, cobrada ao entrar
+    if (lives <= 0) { setNoLives(true); return; }
+    dispatch({ type: 'LOSE_LIFE', now: Date.now() });
     onPlay(s);
   };
 
@@ -198,7 +200,7 @@ export default function Floresta({ onPlay }) {
               onClick={() => play(open)}
               className="mt-1 min-h-[52px] rounded-full border-2 border-[#A86A10] bg-gradient-to-b from-[#FFD45C] to-[#F2A81D] text-[#4A2A0E] text-[17px] font-black shadow-[0_4px_0_#9A5A08] active:translate-y-[2px] active:shadow-[0_2px_0_#9A5A08]"
             >
-              {open.freeLife ? t('forest.playFree') : t('forest.play')}
+              {t('forest.play')}
             </button>
           )}
         </div>

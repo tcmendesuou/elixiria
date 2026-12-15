@@ -2,7 +2,8 @@
 // Célula: peça { c: cor 0-4, s: especial, id } | obstáculo { ob: camadas, chest, id } | null (vazio)
 export const COLS = 7;
 export const ROWS = 9;
-export const COLORS = 5;
+export const MAX_COLORS = 6;
+let COLORS = 5; // cores em jogo na partida atual (5 no reino 1, 6 nos reinos 2 e 3)
 
 let uid = 1;
 const nextId = () => uid++;
@@ -15,13 +16,21 @@ export function newPiece(c = randColor(), s = null) {
   return { c, s, id: nextId() };
 }
 
-// Monta o tabuleiro: obstáculos (com camadas) + peças sem combinação inicial
-export function createBoard(goal) {
+// Monta o tabuleiro: obstáculos (com camadas) + peças sem combinação inicial.
+// opts.colors = cores em jogo; opts.layers = [mín, máx] de camadas por obstáculo (até 3).
+export function createBoard(goal, opts = {}) {
+  COLORS = opts.colors || 5;
+  const [minL, maxL] = opts.layers || [1, 2];
   const board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-  const blocks = goal.type === 'blocks' ? goal.target : 6;
-  const cellsCount = Math.min(blocks, 18);
-  const layers = Array(cellsCount).fill(1);
-  for (let i = 0; i < blocks - cellsCount; i++) layers[i % cellsCount]++;
+  // Meta de blocos = golpes totais; espalha em obstáculos de minL a maxL camadas (máx. 30 casas)
+  const blocks = goal.type === 'blocks' ? goal.target : 6 * minL;
+  const avg = (minL + maxL) / 2;
+  const cellsCount = Math.min(30, Math.max(Math.ceil(blocks / maxL), Math.round(blocks / avg)));
+  const layers = Array(cellsCount).fill(Math.max(1, Math.min(minL, Math.floor(blocks / cellsCount))));
+  let rest = blocks - layers.reduce((a, b) => a + b, 0);
+  for (let i = 0; rest > 0 && i < cellsCount * 3; i++) {
+    if (layers[i % cellsCount] < 3) { layers[i % cellsCount]++; rest--; }
+  }
 
   const spots = [];
   for (let r = 2; r < ROWS; r++) for (let c = 0; c < COLS; c++) spots.push([r, c]);
@@ -46,7 +55,7 @@ export function createBoard(goal) {
       );
       board[r][c] = newPiece(color);
     }
-  if (!hasMove(board)) return createBoard(goal);
+  if (!hasMove(board)) return createBoard(goal, opts);
   return board;
 }
 
@@ -153,7 +162,7 @@ export function clearStep(board, pivots = [], forced = null) {
   }
 
   // Limpa as peças e marca os obstáculos vizinhos
-  const colorsCleared = Array(COLORS).fill(0);
+  const colorsCleared = Array(MAX_COLORS).fill(0);
   for (const k of toClear) {
     const r = Math.floor(k / COLS);
     const c = k % COLS;

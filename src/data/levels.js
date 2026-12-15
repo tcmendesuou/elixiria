@@ -17,25 +17,17 @@ export const XP_RULES = {
   royalStep: (realm) => 100 * realm,
 };
 
-// O que cada nível libera (aba Nível do mago)
+// O que cada nível libera (aba Mago da planilha). Estações e clientes agora vêm da Oficina.
 export const LEVEL_UNLOCKS = {
-  2: 'Floresta: setores do reino 1',
-  3: 'Estufa à venda na Oficina',
+  2: 'Floresta',
+  3: 'Reforma da Oficina (nível 2)',
   4: 'Oráculo e Febre da Loja',
-  5: 'Caldeirão nível 2 e pedidos misteriosos',
-  6: 'Missões diárias e 4º cliente no balcão',
+  5: 'Pedidos misteriosos e reforma da Oficina (nível 3)',
+  6: 'Missões diárias',
   7: 'Encomenda Real do reino 1',
-  8: 'Alambique (reino 2) e Estufa nível 2',
-  9: 'Novas roupas na loja do mago',
-  10: 'Caldeirão nível 3',
-  11: 'Alambique nível 2',
-  12: 'Encomenda Real do reino 2',
-  13: '5º cliente no balcão',
-  14: 'Estufa nível 3',
-  15: 'Novas roupas na loja do mago',
-  16: 'Alambique nível 3',
-  17: 'Baús raros mais frequentes na floresta',
+  9: 'Reforma da Oficina (reino 2, nível 2)',
+  12: 'Encomenda Real do reino 2 e reforma da Oficina (reino 2, nível 3)',
+  16: 'Reforma da Oficina (reino 3, nível 2)',
   18: 'Encomenda Real do reino 3',
-  19: 'Pedidos especiais com prazo e bônus',
-  20: 'Título de Arquimago e roupa exclusiva',
+  19: 'Reforma da Oficina (reino 3, nível 3)',
 };

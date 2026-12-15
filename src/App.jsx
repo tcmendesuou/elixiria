@@ -15,6 +15,7 @@ import Oficina from './screens/Oficina.jsx';
 import Lab from './screens/Lab.jsx';
 import Floresta from './screens/Floresta.jsx';
 import Reino from './screens/Reino.jsx';
+import ReformPanel from './screens/ReformPanel.jsx';
 import Partida from './screens/Partida.jsx';
 import { LevelUpModal, LetterModal } from './components/Modals.jsx';
 import Sheet from './components/Sheet.jsx';
@@ -34,6 +35,7 @@ export default function App() {
   const [playing, setPlaying] = useState(null); // setor da floresta em jogo
   const [journal, setJournal] = useState(null); // aba aberta do Diário
   const [dailyShown, setDailyShown] = useState(false);
+  const [reform, setReform] = useState(false); // tela Reformar Oficina
 
   // Trilha por área: floresta (mapa e partida) e a lista base (oficina + lab, uma depois da outra) no resto
   useEffect(() => {
@@ -63,10 +65,10 @@ export default function App() {
       <>
         <Hud onMenu={() => setMenu(true)} />
         <div className="flex-grow min-h-0 flex flex-col">
-          {tab === 'oficina' && <Oficina onJournal={() => setJournal('daily')} />}
+          {tab === 'oficina' && <Oficina onJournal={() => setJournal('daily')} onReform={() => setReform(true)} />}
           {tab === 'lab' && <Lab />}
           {tab === 'floresta' && <Floresta onPlay={setPlaying} />}
-          {tab === 'reino' && <Reino />}
+          {tab === 'reino' && <Reino onReform={() => setReform(true)} />}
         </div>
         <NavBar tab={tab} onChange={setTab} />
       </>
@@ -78,10 +80,20 @@ export default function App() {
       {content}
       {started && state.onboarded && !playing && <LevelUpModal />}
       {started && state.onboarded && !playing && <LetterModal />}
-      {inGame && tab === 'oficina' && !journal && !menu && <FeverOffer />}
+      {inGame && tab === 'oficina' && !journal && !menu && !reform && <FeverOffer />}
       {journal && <Diario startTab={journal} onClose={() => setJournal(null)} />}
+      {inGame && reform && <ReformPanel onClose={() => setReform(false)} />}
       {menu && (
         <Sheet title={t('menu.title')} onClose={() => { setMenu(false); setMenuMsg(''); }}>
+          {/* Reformar Oficina */}
+          <button
+            type="button"
+            onClick={() => { setMenu(false); setReform(true); }}
+            className="flex items-center gap-3 rounded-2xl bg-fundo2 border border-borda px-3 py-2"
+          >
+            <img src="/assets/ui/reforma.webp" alt="" className="w-11 h-11 object-contain" />
+            <span className="font-semibold">{t('reform.title')}</span>
+          </button>
           {/* Música */}
           <button
             type="button"

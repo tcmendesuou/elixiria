@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Art from '../components/Art.jsx';
-import { useGame, deliverGold, feverActive, journalBadge } from '../game/GameContext.jsx';
+import { useGame, deliverGold, feverActive, journalBadge, stationLevelAllowed } from '../game/GameContext.jsx';
 import useNow, { formatTime } from '../game/useNow.js';
 import { missingFor } from '../game/orders.js';
 import { STATIONS } from '../data/stations.js';
@@ -9,54 +9,68 @@ import { XP_RULES } from '../data/levels.js';
 import StationPanel from './StationPanel.jsx';
 import { OrderSheet, OrdersListSheet, RewardSheet, itemLabel } from './OrderPanels.jsx';
 import RoyalPanel, { RoyalBanner } from './RoyalPanel.jsx';
-import { ECONOMY } from '../data/economy.js';
+import { oficinaLevel, keyLabel, reformStatus } from '../data/oficina.js';
 import { t, itemName } from '../i18n/index.js';
 
-function Station({ id, size = 96, onOpen, style }) {
-  const { state, level } = useGame();
+function Station({ id, w, onOpen, style }) {
+  const { state } = useGame();
   const now = useNow();
-  // Pergaminhos diminuem um pouco quando há 4 ou 5 clientes, para caberem no balcão
-  const scrollW = state.clients.length <= 3 ? 68 : state.clients.length === 4 ? 56 : 44;
   const st = STATIONS[id];
   const lvl = state.stations[id] || 0;
   const jobs = state.jobs[id] || [];
   let status;
   if (lvl === 0) {
-    if (state.realm < st.unlock.realm) status = t('oficina.lockedRealm', { n: st.unlock.realm });
-    else if (level < st.unlock.mageLevel) status = t('oficina.lockedLevel', { n: st.unlock.mageLevel });
-    else status = t('oficina.build');
+    status = stationLevelAllowed(state, id, 1) ? t('oficina.build') : t('oficina.lockedOficina', { k: keyLabel(st.levels[1].at) });
   } else if (jobs.length) {
     const j = jobs.reduce((a, b) => (a.end < b.end ? a : b));
     status = `${j.qty} ${itemName(ITEM[j.item])} · ${formatTime((j.end - now) / 1000)}`;
   } else status = t('oficina.idle');
   const job = jobs.length ? jobs.reduce((a, b) => (a.end < b.end ? a : b)) : null;
   const pct = job ? Math.min(100, ((now - job.start) / (job.end - job.start)) * 100) : 0;
+  // Caldeirão animado enquanto cozinha (só existe a animação do nível 1 por enquanto)
+  const anim = job && ANIMATED[`${id}-${lvl}`];
+  // O ponto (left/top) é onde a estação encosta no chão; a arte fica em cima e os textos embaixo
   return (
-    <button type="button" onClick={() => onOpen(id)} className={`absolute -translate-x-1/2 flex flex-col items-center gap-0.5 ${lvl === 0 ? 'opacity-70' : ''}`} style={{ width: Math.max(size, 100), ...style }}>
-      <Art src={`stations/${id}-${Math.max(lvl, 1)}.png`} label={st.pt} className="drop-shadow-[0_10px_8px_rgba(0,0,0,0.55)]" style={{ width: size, height: size * 0.84 }} rounded="rounded-[20px]" />
-      <span className="text-sm font-semibold bg-[#0B0818aa] rounded-full px-2.5 py-0.5">{st.pt}</span>
-      {job && <div className="h-1.5 rounded bg-[#2B2452] overflow-hidden" style={{ width: size }}><div className="h-full bg-verde" style={{ width: `${pct}%` }} /></div>}
-      <span className="text-xs text-[#E4DEFF] bg-[#0B0818aa] rounded-full px-2 truncate max-w-full">{status}</span>
-    </button>
+    <div className="absolute pointer-events-none" style={{ width: `${w}%`, ...style }}>
+      <button type="button" onClick={() => onOpen(id)} aria-label={st.pt} className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-full pointer-events-auto ${lvl === 0 ? 'opacity-70' : ''}`} style={{ aspectRatio: '1 / 0.94' }}>
+        {anim ? (
+          <img src={`/assets/${anim}`} alt={st.pt} draggable={false} className="absolute inset-0 w-full h-full object-contain object-bottom drop-shadow-[0_10px_8px_rgba(0,0,0,0.55)]" />
+        ) : (
+          <Art src={`stations/${id}-${Math.max(lvl, 1)}.png`} label={st.pt} className="absolute inset-0 w-full h-full !object-bottom drop-shadow-[0_10px_8px_rgba(0,0,0,0.55)]" rounded="rounded-[20px]" />
+        )}
+      </button>
+      <button type="button" onClick={() => onOpen(id)} className="absolute top-1 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 pointer-events-auto" style={{ width: 'max(100%, 96px)' }}>
+        <span className="text-sm font-semibold bg-[#0B0818aa] rounded-full px-2.5 py-0.5">{st.pt}</span>
+        {job && <div className="h-1.5 w-[80%] rounded bg-[#2B2452] overflow-hidden"><div className="h-full bg-verde" style={{ width: `${pct}%` }} /></div>}
+        <span className="text-xs text-[#E4DEFF] bg-[#0B0818aa] rounded-full px-2 truncate max-w-full">{status}</span>
+      </button>
+    </div>
   );
 }
 
+const ANIMATED = { 'caldeirao-1': 'stations/caldeirao-1-anim.gif' };
+
 // A estação só aparece na cena quando já foi construída ou já pode ser construída
-function stationVisible(id, state, level) {
+function stationVisible(id, state) {
   if ((state.stations[id] || 0) > 0) return true;
-  const u = STATIONS[id].unlock;
-  return state.realm >= u.realm && level >= u.mageLevel;
+  return stationLevelAllowed(state, id, 1);
 }
 
-// Posição de cada estação no chão da oficina (% da cena)
-const SPOTS = {
-  caldeirao: { left: '64%', top: '42%', size: 160 },
-  estufa: { left: '22%', top: '37%', size: 118 },
-  alambique: { left: '44%', top: '21%', size: 108 },
-  forja: { left: '74%', top: '16%', size: 104 },
+// Fundo de cada Oficina (reino-nível) e onde cada estação encosta no chão, em % DA IMAGEM.
+// x/y = ponto no chão (centro dos pés da estação), w = largura da estação em % da largura da imagem.
+// Assim a estação fica sempre no mesmo lugar da arte, em qualquer tamanho de celular.
+const BG_RATIO = 941 / 1672;
+const SCENES = {
+  '1-1': { caldeirao: [68, 60, 34], estufa: [21, 57, 26], alambique: [44, 53, 22] },
+  '1-2': { caldeirao: [68, 60, 34], estufa: [21, 57, 26], alambique: [44, 53, 22] },
+  '1-3': { caldeirao: [68, 60, 34], estufa: [21, 57, 26], alambique: [44, 53, 22] },
+  '2-1': { caldeirao: [72, 62, 34], estufa: [27, 61, 26], alambique: [50, 57, 22] },
+  '2-2': { caldeirao: [56, 62, 34], estufa: [20, 61, 26], alambique: [83, 58, 22] },
+  '2-3': { caldeirao: [60, 63, 34], estufa: [25, 62, 26], alambique: [84, 59, 22] },
 };
+const sceneKey = (realm, lvl) => (SCENES[`${realm}-${lvl}`] ? `${realm}-${lvl}` : SCENES[`2-${lvl}`] ? `2-${lvl}` : '1-1');
 
-export default function Oficina({ onJournal }) {
+export default function Oficina({ onJournal, onReform }) {
   const { state, dispatch, level } = useGame();
   const [panel, setPanel] = useState(null); // { kind: 'station'|'order'|'list', id }
   const [reward, setReward] = useState(null); // { order, gold, xp }
@@ -86,24 +100,39 @@ export default function Oficina({ onJournal }) {
   const fever = feverActive(state, now);
   const badge = journalBadge(state, level, now);
   const readyCount = state.clients.filter((c) => missingFor(c, state.inventory).length === 0).length;
-  // A oficina fica mais bonita com a prosperidade do reino (3 estágios de arte)
-  const pros = (state.prosperity[state.realm] || 0) / ECONOMY.prosperityGoal;
-  const stage = pros >= 0.67 ? 3 : pros >= 0.34 ? 2 : 1;
+  const reformReady = !!reformStatus(state, level)?.ready;
+  // Cada reino tem sua oficina, que fica mais bonita a cada reforma (3 níveis)
+  const lvlOf = oficinaLevel(state);
+  const key = sceneKey(state.realm, lvlOf);
+  const spots = SCENES[key];
 
   return (
     <div className="relative flex flex-col flex-grow px-3.5 pt-1 min-h-0">
-      {/* Fundo da oficina (cai para o estágio 1 se a arte do estágio ainda não existir) */}
-      <img
-        src={`/assets/scenes/oficina-${stage}.webp`}
-        onError={(e) => { if (!e.currentTarget.src.endsWith('oficina-1.webp')) e.currentTarget.src = '/assets/scenes/oficina-1.webp'; }}
-        alt=""
-        draggable={false}
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0B081888] via-[#0B081833] to-[#0B081866] pointer-events-none" />
+      {/* Cena: a imagem cobre a tela (corta as sobras pelo centro) e as estações vivem DENTRO dela */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ containerType: 'size' }}>
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: `max(100cqw, calc(100cqh * ${BG_RATIO}))`, aspectRatio: `${BG_RATIO}` }}>
+          <img
+            src={`/assets/scenes/oficina-${key}.webp`}
+            onError={(e) => { if (!e.currentTarget.src.endsWith('oficina-1-1.webp')) e.currentTarget.src = '/assets/scenes/oficina-1-1.webp'; }}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 w-full h-full"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0B081866] via-transparent to-[#0B081844]" />
+          {/* Estações no chão da oficina */}
+          {Object.keys(spots).filter((id) => stationVisible(id, state)).map((id) => (
+            <Station key={id} id={id} w={spots[id][2]} style={{ left: `${spots[id][0] - spots[id][2] / 2}%`, top: `${spots[id][1]}%` }} onOpen={(sid) => setPanel({ kind: 'station', id: sid })} />
+          ))}
+        </div>
+      </div>
 
       <div className="relative z-10 flex items-center gap-2">
-        <span className="text-sm font-semibold text-[#F3E6FF] bg-[#0B0818aa] rounded-full px-3 py-1.5 truncate">{state.profile.shopName}</span>
+        <span className="text-sm font-semibold text-[#F3E6FF] bg-[#0B0818aa] rounded-full px-3 py-1.5 truncate">{state.profile.mageName || t('mage.default')}</span>
+        {/* Reformar a Oficina */}
+        <button type="button" onClick={onReform} aria-label={t('reform.title')} className="relative shrink-0">
+          <img src="/assets/ui/reforma.webp" alt="" draggable={false} className="w-[44px] h-[44px] object-contain" />
+          {reformReady && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-verde border-2 border-noite" />}
+        </button>
         <div className="flex-grow" />
         {fever && (
           <span className="text-sm font-bold text-white bg-gradient-to-r from-[#FF8A3D] to-[#C2410C] rounded-full px-3 py-1.5 shrink-0">
@@ -118,11 +147,6 @@ export default function Oficina({ onJournal }) {
           )}
         </button>
       </div>
-
-      {/* Estações no chão da oficina */}
-      {Object.keys(SPOTS).filter((id) => stationVisible(id, state, level)).map((id) => (
-        <Station key={id} id={id} size={SPOTS[id].size} style={{ left: SPOTS[id].left, top: SPOTS[id].top }} onOpen={(sid) => setPanel({ kind: 'station', id: sid })} />
-      ))}
 
       {state.royal && (
         <div className="relative z-10 mt-2"><RoyalBanner onOpen={() => setPanel({ kind: 'royal' })} /></div>

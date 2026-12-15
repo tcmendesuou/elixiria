@@ -1,7 +1,7 @@
 // Clientes que fazem pedidos na bancada.
 // Cada cliente pertence a UM reino (volta várias vezes no mesmo reino, nunca em outro).
 // tier = quão "chique" é: 1 simples, 2 intermediário, 3 nobre/realeza.
-// O tier liberado acompanha a prosperidade do reino (vila nível 1, 2 e 3).
+// O tier liberado acompanha o nível da Oficina no reino (1, 2 e 3).
 // royal = cliente da Encomenda Real daquele reino (não aparece na bancada).
 // Arte: public/assets/clients/{id}.webp
 

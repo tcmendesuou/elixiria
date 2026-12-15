@@ -9,7 +9,7 @@ import { ITEM } from '../data/recipes.js';
 import { goalText } from './Floresta.jsx';
 import { t, itemName } from '../i18n/index.js';
 
-const PIECE_COLORS = ['#F87171', '#60A5FA', '#34D399', '#FBBF24', '#C084FC'];
+const PIECE_COLORS = ['#F87171', '#60A5FA', '#34D399', '#FBBF24', '#C084FC', '#E5E7EB'];
 const DROP_CHANCE = 0.55;
 const EXTRA_MOVES_COST = 15;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -107,8 +107,8 @@ export default function Partida({ sector, onExit }) {
   const { state, dispatch } = useGame();
   const realm = sector.realm;
   const replay = !!(state.forest[realm] || {})[sector.sector];
-  const targetColor = useMemo(() => sector.sector % 5, [sector]);
-  const [board, setBoard] = useState(() => createBoard(sector.goal));
+  const targetColor = useMemo(() => sector.sector % (sector.colors || 5), [sector]);
+  const [board, setBoard] = useState(() => createBoard(sector.goal, { colors: sector.colors, layers: sector.layers }));
   const [moves, setMoves] = useState(sector.moves);
   const [hits, setHits] = useState(0);
   const [collected, setCollected] = useState(0);
@@ -390,7 +390,6 @@ export default function Partida({ sector, onExit }) {
   };
   const giveUp = () => {
     sfx.lose();
-    if (!sector.freeLife) dispatch({ type: 'LOSE_LIFE', now: Date.now() });
     dispatch({ type: 'FINISH_SECTOR', realm, sector: sector.sector, win: false, items: finalBag(true) });
     setPhase('lost');
   };
@@ -610,7 +609,7 @@ export default function Partida({ sector, onExit }) {
                 {!boughtMoves && <ArtButton kind="roxo" onClick={() => buyMoves(true)}>{t('match.videoMoves')}</ArtButton>}
                 <ArtButton kind="dourado" disabled={state.crystals < EXTRA_MOVES_COST} onClick={() => buyMoves(false)}>{t('match.crystalMoves', { n: EXTRA_MOVES_COST })}</ArtButton>
                 <button type="button" onClick={giveUp} className="text-[15px] font-semibold text-[#E9D8FF] underline py-1">{t('match.giveUp')}</button>
-                <p className="text-xs text-[#C9B8F0] text-center">{sector.freeLife ? t('match.freeLife') : t('match.loseLife')}</p>
+                <p className="text-xs text-[#C9B8F0] text-center">{t('match.loseLife')}</p>
               </>
             )}
 

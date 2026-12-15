@@ -4,7 +4,7 @@ import { useGame, canProduce, jobDuration } from '../game/GameContext.jsx';
 import { formatTime } from '../game/useNow.js';
 import Button from '../components/Button.jsx';
 import { ITEMS } from '../data/items.js';
-import { ITEM, findFusion, findProcess, discoverableNow, ingredientsOf } from '../data/recipes.js';
+import { ITEM, findFusion, findProcess, discoverableNow, ingredientsOf, needsPage, PAGE_SECTOR } from '../data/recipes.js';
 import { STATIONS } from '../data/stations.js';
 import { t, itemName } from '../i18n/index.js';
 
@@ -86,6 +86,11 @@ export default function Lab() {
       setResult({ kind: 'locked', text: t('lab.lockedRealm') });
     } else if (discovered.includes(found)) {
       setResult({ kind: 'known', id: found, text: t('lab.known') });
+    } else if (needsPage(found)) {
+      // Receita do Grimório: só vale depois de achar a página na floresta
+      setResult({ kind: 'locked', text: t('lab.needPage', { n: PAGE_SECTOR[found] }) });
+      setShake(true);
+      setTimeout(() => setShake(false), 320);
     } else {
       dispatch({ type: 'DISCOVER', id: found });
       setResult({ kind: 'new', id: found, text: t('lab.new') });
@@ -121,7 +126,7 @@ export default function Lab() {
       const known = new Set(discovered);
       const left = ITEMS.filter((it) => it.realm === state.realm && !known.has(it.id) && it.type !== 'base');
       const needStation = left.find((it) => it.type === 'processo' && known.has(it.a) && !built.includes(it.via));
-      const needWild = left.some((it) => it.type === 'silvestre');
+      const needWild = left.some((it) => it.type === 'silvestre' || needsPage(it.id));
       const text = !left.length
         ? t('lab.oracleAll')
         : needStation

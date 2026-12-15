@@ -20,9 +20,9 @@ export default function Hud({ onMenu }) {
       <div className="w-10 h-10 rounded-full bg-magia flex items-center justify-center font-bold" title="Nível do mago">
         {level}
       </div>
-      <Chip color="#FBBF24" value={state.gold.toLocaleString('pt-BR')} label="Ouro" />
+      <Chip icon="ui/moeda.webp" value={state.gold.toLocaleString('pt-BR')} label="Ouro" />
       <Chip icon="ui/cristais.webp" value={state.crystals} label="Cristais" />
-      <Chip color="#F472B6" value={`${state.lives.count}/5`} label="Vidas" />
+      <Chip icon="ui/vida.webp" value={`${state.lives.count}/5`} label="Vidas" />
       <div className="flex-grow" />
       <button type="button" onClick={onMenu} aria-label="Configurações" className="w-10 h-10 rounded-xl bg-painel border border-borda text-lg">≡</button>
     </div>

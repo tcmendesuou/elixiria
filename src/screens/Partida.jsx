@@ -119,6 +119,7 @@ export default function Partida({ sector, onExit }) {
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState('play'); // play | won | offer | lost
   const [newsSeen, setNewsSeen] = useState(false); // tela de novidade já vista
+  const [lostNews, setLostNews] = useState([]); // silvestres novos achados numa derrota
   const [boughtMoves, setBoughtMoves] = useState(false);
   const pointer = useRef(null);
   const [sparks, setSparks] = useState([]); // brilhos onde peças sumiram
@@ -391,6 +392,8 @@ export default function Partida({ sector, onExit }) {
   };
   const giveUp = () => {
     sfx.lose();
+    // Mesmo perdendo, o que achou pela 1ª vez vira descoberta: mostra antes de salvar
+    setLostNews(Object.keys(finalBag(true)).filter((k) => ITEM[k]?.type === 'silvestre' && !state.discovered.includes(k)).map((id) => ({ id })));
     dispatch({ type: 'FINISH_SECTOR', realm, sector: sector.sector, win: false, items: finalBag(true) });
     setPhase('lost');
   };
@@ -417,7 +420,7 @@ export default function Partida({ sector, onExit }) {
         ...(pageItem && !pageKnown ? [{ id: pageItem.id, page: true }] : []),
         ...Object.keys(finalBag(replay)).filter((k) => ITEM[k]?.type === 'silvestre' && !state.discovered.includes(k)).map((id) => ({ id })),
       ]
-    : [];
+    : phase === 'lost' ? lostNews : [];
 
   return (
     <div className="relative flex flex-col flex-grow min-h-0">

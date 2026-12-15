@@ -85,7 +85,6 @@ export default function StationPanel({ station, onClose }) {
   const lvl = state.stations[station];
   const cfg = st.levels[lvl];
   const nextCfg = st.levels[lvl + 1];
-  const [batch, setBatch] = useState(1);
 
   // Ainda não construída
   if (!cfg) {
@@ -118,16 +117,6 @@ export default function StationPanel({ station, onClose }) {
   const jobs = state.jobs[station];
   const freeQueues = cfg.queues - jobs.length;
   const lockedQueues = nextCfg ? Math.max(0, nextCfg.queues - cfg.queues) : 0;
-
-  // Seletor de quantidade (arte com − e +)
-  const qtySelector = (
-    <div className="relative w-[124px] aspect-[206/48]">
-      <img src={A('ui/seletor-qtd.webp')} alt="" draggable={false} className="absolute inset-0 w-full h-full" />
-      <button type="button" aria-label="Menos" onClick={() => setBatch((b) => Math.max(1, b - 1))} className="absolute left-0 top-0 bottom-0 w-[20%]" />
-      <span className="absolute left-[22%] right-[23%] top-0 bottom-0 flex items-center justify-center text-[17px] font-black text-white">{batch}</span>
-      <button type="button" aria-label="Mais" onClick={() => setBatch((b) => Math.min(cfg.batch, b + 1))} className="absolute right-0 top-0 bottom-0 w-[20%]" />
-    </div>
-  );
 
   return (
     <Frame onClose={onClose}>
@@ -162,7 +151,7 @@ export default function StationPanel({ station, onClose }) {
                   disabled={state.crystals < cost}
                   onClick={() => dispatch({ type: 'ACCELERATE', station, index: i, cost, now: Date.now() })}
                 >
-                  {cost}
+                  <span className="inline-flex items-center gap-0.5">{cost}<img src={A('ui/cristais.webp')} alt="cristais" className="w-4 h-4 object-contain" /></span>
                 </ImgButton>
               </div>
             );
@@ -170,66 +159,21 @@ export default function StationPanel({ station, onClose }) {
           {Array.from({ length: freeQueues }).map((_, i) => (
             <div key={`f${i}`} className="rounded-2xl border-2 border-dashed border-[#6A3A7A] p-3 text-center text-sm text-[#C9B8F0]">{t('station.freeQueue')}</div>
           ))}
-          {Array.from({ length: lockedQueues }).map((_, i) => (
-            <div key={`l${i}`} className="relative w-full aspect-[559/61]">
-              <img src={A('ui/fila-bloqueada.webp')} alt="" draggable={false} className="absolute inset-0 w-full h-full" />
-              <span className="absolute left-[58%] right-[3%] top-0 bottom-0 flex items-center text-[12px] text-[#C9B8F0]">{t('station.moreQueues', { n: lvl + 1 })}</span>
-            </div>
-          ))}
         </div>
 
         {/* Receitas */}
         <div className="flex flex-col gap-2">
-          <SectionTitle right={<div className="flex items-center gap-2"><span className="text-[13px] text-[#C9B8F0]">{t('station.batch')}</span>{qtySelector}</div>}>
+          <SectionTitle>
             {t('station.recipesShort')}
           </SectionTitle>
           {recipes.length === 0 && <p className="text-sm text-[#C9B8F0]">{t('station.noRecipes')}</p>}
-          {recipes.map((it) => {
-            const reason = canProduce(state, station, it.id, batch);
-            const ings = ingredientsOf(it.id);
-            const recipeText = it.type === 'fusao' ? `${itemName(ITEM[it.a])} + ${itemName(ITEM[it.b])}` : `${itemName(ITEM[it.a])} → ${st.pt}`;
-            return (
-              <div key={it.id} className="flex items-center gap-2.5 rounded-2xl border-2 border-[#5A2A6A] bg-[#2A1236] px-2 py-1.5">
-                <span className="relative w-12 h-12 shrink-0">
-                  <img src={A('ui/cartao-pergaminho.webp')} alt="" draggable={false} className="absolute inset-0 w-full h-full" />
-                  <Art src={`items/${it.id}.png`} label={itemName(it)} className="absolute inset-[14%] w-[72%] h-[72%] text-[9px]" rounded="rounded-lg" />
-                </span>
-                <div className="flex flex-col flex-grow min-w-0">
-                  <span className="text-[15px] font-bold text-white truncate">
-                    {itemName(it)} <span className="text-xs font-semibold text-[#C9B8F0]">({state.inventory[it.id] || 0})</span>
-                  </span>
-                  <span className="text-[12px] text-[#C9B8F0] truncate">
-                    {recipeText} · {formatTime(jobDuration(state, station, it.id, batch) / 1000)}
-                  </span>
-                  {ings.length > 0 && (
-                    <span className="text-[11px] text-[#C9B8F0] truncate">
-                      {ings.map((g) => `${itemName(ITEM[g])} ${state.inventory[g] || 0}/${batch}`).join(' · ')}
-                    </span>
-                  )}
-                </div>
-                {reason === 'ingredients' ? (
-                  <ImgButton src="ui/botao-indisponivel.webp" ratio="170/61" textLeft="38%" className="w-[100px]" textClass="text-[12px] text-[#E9D8FF]" disabled>
-                    {t('station.missingShort')}
-                  </ImgButton>
-                ) : (
-                  <ImgButton
-                    src="ui/botao-produzir.webp"
-                    ratio="170/62"
-                    textLeft="38%"
-                    className="w-[100px]"
-                    textClass="text-[13px] text-[#04261A] !drop-shadow-none"
-                    disabled={!!reason}
-                    onClick={() => dispatch({ type: 'PRODUCE', station, item: it.id, qty: batch, now: Date.now() })}
-                  >
-                    {t('station.produce')}
-                  </ImgButton>
-                )}
-              </div>
-            );
-          })}
+          {recipes.map((it) => <RecipeRow key={it.id} it={it} station={station} max={cfg.batch} />)}
         </div>
 
-        {/* Evoluir */}
+        {/* Evoluir: o que o próximo nível traz fica junto do botão */}
+        {nextCfg && (
+          <p className="text-center text-[13px] text-[#C9B8F0] -mb-1">{t('station.nextLevel', { n: lvl + 1, q: nextCfg.queues, b: nextCfg.batch })}</p>
+        )}
         {nextCfg && (
           <ImgButton
             src="ui/botao-evoluir.webp"
@@ -247,5 +191,60 @@ export default function StationPanel({ station, onClose }) {
         )}
       </div>
     </Frame>
+  );
+}
+
+// Uma receita da estação: quantidade própria (− n +) e botão Produzir menor, embaixo
+function RecipeRow({ it, station, max }) {
+  const { state, dispatch } = useGame();
+  const [qty, setQty] = useState(1);
+  const st = STATIONS[station];
+  const reason = canProduce(state, station, it.id, qty);
+  const ings = ingredientsOf(it.id);
+  const recipeText = it.type === 'fusao' ? `${itemName(ITEM[it.a])} + ${itemName(ITEM[it.b])}` : `${itemName(ITEM[it.a])} → ${st.pt}`;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-2xl border-2 border-[#5A2A6A] bg-[#2A1236] px-2 py-2">
+      <div className="flex items-center gap-2.5">
+        <span className="relative w-12 h-12 shrink-0">
+          <img src={A('ui/cartao-pergaminho.webp')} alt="" draggable={false} className="absolute inset-0 w-full h-full" />
+          <Art src={`items/${it.id}.png`} label={itemName(it)} className="absolute inset-[14%] w-[72%] h-[72%] text-[9px]" rounded="rounded-lg" />
+        </span>
+        <div className="flex flex-col flex-grow min-w-0">
+          <span className="text-[15px] font-bold text-white truncate">
+            {itemName(it)} <span className="text-xs font-semibold text-[#C9B8F0]">({t('station.stock', { n: state.inventory[it.id] || 0 })})</span>
+          </span>
+          <span className="text-[12px] text-[#C9B8F0] truncate">{recipeText} · {formatTime(jobDuration(state, station, it.id, qty) / 1000)}</span>
+          {ings.length > 0 && (
+            <span className={`text-[11px] truncate ${reason === 'ingredients' ? 'text-[#FCA5A5]' : 'text-[#C9B8F0]'}`}>
+              {ings.map((g) => `${itemName(ITEM[g])} ${state.inventory[g] || 0}/${qty}`).join(' · ')}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center rounded-full bg-[#14081A] border border-[#5A2A6A]">
+          <button type="button" aria-label="Menos" onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-9 h-8 text-lg font-bold text-white">−</button>
+          <span className="w-7 text-center text-[15px] font-bold text-white">{qty}</span>
+          <button type="button" aria-label="Mais" onClick={() => setQty((q) => Math.min(max, q + 1))} className="w-9 h-8 text-lg font-bold text-white">+</button>
+        </div>
+        {reason === 'ingredients' ? (
+          <ImgButton src="ui/botao-indisponivel.webp" ratio="170/61" textLeft="38%" className="w-[84px]" textClass="text-[11px] text-[#E9D8FF]" disabled>
+            {t('station.missingShort')}
+          </ImgButton>
+        ) : (
+          <ImgButton
+            src="ui/botao-produzir.webp"
+            ratio="170/62"
+            textLeft="38%"
+            className="w-[84px]"
+            textClass="text-[12px] text-[#04261A] !drop-shadow-none"
+            disabled={!!reason}
+            onClick={() => dispatch({ type: 'PRODUCE', station, item: it.id, qty, now: Date.now() })}
+          >
+            {t('station.produce')}
+          </ImgButton>
+        )}
+      </div>
+    </div>
   );
 }

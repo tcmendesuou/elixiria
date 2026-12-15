@@ -6,7 +6,7 @@ import {
 } from '../game/match3.js';
 import { sfx, unlockAudio, buzz } from '../game/sfx.js';
 import { ITEM } from '../data/recipes.js';
-import { goalText } from './Floresta.jsx';
+import { goalText, OUTLINE } from './Floresta.jsx';
 import { t, itemName } from '../i18n/index.js';
 
 const PIECE_COLORS = ['#F87171', '#60A5FA', '#34D399', '#FBBF24', '#C084FC', '#E5E7EB'];
@@ -515,7 +515,7 @@ export default function Partida({ sector, onExit }) {
             <span
               key={combo.k}
               className="absolute left-1/2 top-1/2 z-20 pointer-events-none anim-combo whitespace-nowrap text-[34px] font-black text-[#FFE27A]"
-              style={{ WebkitTextStroke: '2px #5A1E6A', textShadow: '0 4px 0 #3A1050, 0 0 18px rgba(255,200,80,0.8)' }}
+              style={{ textShadow: `${OUTLINE('#5A1E6A', 2)}, 0 4px 0 #3A1050, 0 0 18px rgba(255,200,80,0.8)` }}
             >
               {t(`match.combo.${Math.min(combo.n, 5)}`)}
             </span>

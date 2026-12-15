@@ -9,32 +9,29 @@ import { t, itemName } from '../i18n/index.js';
 
 const REFILL_COST = 40;
 
+// Contorno do número feito com sombras (o contorno de fonte deixava as letras 'emendadas')
+export const OUTLINE = (c, w) => [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].map(([x, y]) => `${x * w}px ${y * w}px 0 ${c}`).join(', ');
+
 export function goalText(goal) {
   if (goal.type === 'collect') return t('forest.goalCollect', { n: goal.target });
   return goal.chest ? t('forest.goalBlocksChest', { n: goal.target }) : t('forest.goalBlocks', { n: goal.target });
 }
 
 // Pontos da trilha na arte do mapa (em % da imagem), do setor 1 (embaixo) para cima.
-// A cada 8 setores o mapa se repete espelhado, para caber os 15 setores do reino.
+// 5 setores por pedaço de mapa, bem espaçados; o mapa se repete espelhado para caber os 15 setores.
 const PATH_1 = [
-  { x: 45, y: 92.7 },
-  { x: 26, y: 78.7 },
-  { x: 44, y: 66.3 },
-  { x: 64.5, y: 55 },
-  { x: 70.8, y: 46 },
-  { x: 47, y: 38.8 },
-  { x: 55, y: 30.9 },
-  { x: 75.8, y: 24.5 },
+  { x: 45, y: 91 },
+  { x: 28, y: 77 },
+  { x: 62, y: 57 },
+  { x: 50, y: 39 },
+  { x: 76, y: 24 },
 ];
 // Trilha do mapa do reino 2 (Bosque das Ervas)
 const PATH_2 = [
   { x: 45, y: 93 },
-  { x: 37, y: 83 },
   { x: 58, y: 72 },
-  { x: 44, y: 62 },
   { x: 54, y: 51 },
-  { x: 45, y: 41 },
-  { x: 58, y: 30 },
+  { x: 45, y: 35 },
   { x: 62, y: 13 },
 ];
 // Mapa de cada reino: arte, trilha e proporção (altura / largura). Reino sem mapa usa o do reino 1.
@@ -57,7 +54,7 @@ function SectorMarker({ s, stars, state: st, selected, onTap, refEl }) {
         <img src={`/assets/forest/setor-${st}.webp`} alt="" draggable={false} className="w-full h-auto drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]" />
         <span
           className={`absolute left-0 right-0 text-center font-black leading-none ${st === 'atual' ? 'top-[25%] text-[30px] text-[#4A1E5A]' : 'top-[19%] text-[26px] text-white'}`}
-          style={{ WebkitTextStroke: st === 'atual' ? '0' : '1.5px #2A123A', textShadow: '0 2px 0 rgba(0,0,0,0.35)' }}
+          style={{ textShadow: st === 'atual' ? '0 2px 0 rgba(0,0,0,0.25)' : OUTLINE('#2A123A', 1.5) + ', 0 3px 0 rgba(0,0,0,0.35)' }}
         >
           {s.sector}
         </span>

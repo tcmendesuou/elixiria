@@ -429,6 +429,13 @@ function hydrate(saved) {
   // Saves de antes da Oficina: a prosperidade da vila vira pedidos da Oficina nível 1
   if (!saved.oficina) merged.oficina = { level: 1, orders: Math.round((saved.prosperity?.[merged.realm] || 0) / 6) };
   delete merged.prosperity;
+  // Estações construídas pelas regras antigas: a Oficina sobe até o nível que libera cada uma
+  for (const [id, lv] of Object.entries(merged.stations || {})) {
+    for (let n = 1; n <= lv; n++) {
+      const at = STATIONS[id]?.levels[n]?.at;
+      if (at && Math.floor(at / 10) === merged.realm && at % 10 > merged.oficina.level) merged.oficina = { ...merged.oficina, level: at % 10 };
+    }
+  }
   merged.profile = { ...base.profile, ...(saved.profile || {}) };
   delete merged.profile.shopName;
   // A primeira oferta da Febre só aparece uns minutos depois de abrir o jogo

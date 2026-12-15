@@ -28,7 +28,7 @@ export const nextOficinaCfg = (state) => OFICINA[state.realm]?.[oficinaLevel(sta
 
 // Posição na progressão (reino + nível da Oficina) para comparar requisitos: R2·nv1 = 21
 export const oficinaKey = (state) => state.realm * 10 + oficinaLevel(state);
-export const keyLabel = (k) => `R${Math.floor(k / 10)}·nv${k % 10}`;
+export const keyLabel = (k) => `nível ${k % 10} (reino ${Math.floor(k / 10)})`;
 
 // Requisitos da próxima reforma
 export function reformStatus(state, mageLevel) {

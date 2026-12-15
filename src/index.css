@@ -40,6 +40,7 @@ html, body, #root {
   background: var(--color-noite);
   color: var(--color-texto);
   font-family: var(--font-game);
+  font-synthesis: none; /* não inventa negrito falso (deixava letras com cara de 'duas partes') */
   display: flex;
   flex-direction: column;
   position: relative;

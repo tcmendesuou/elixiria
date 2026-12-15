@@ -193,12 +193,12 @@ export default function Lab() {
         {result ? (result.kind === 'new' ? itemName(resultItem) : `${result.text}${resultItem ? ' ' + itemName(resultItem) : ''}`) : ''}
       </p>
 
-      {resultItem && (result.kind === 'new' || result.kind === 'known') && <div className="relative mt-1"><ProduceBar itemId={resultItem.id} /></div>}
 
       {/* Estações e Oráculo */}
-      <div className="relative flex items-center gap-1.5 px-3 py-1.5 flex-wrap">
-        <span className="text-[13px] text-[#E4DEFF] drop-shadow">{t('lab.station')}</span>
-        {['caldeirao', 'estufa', 'alambique'].filter((s2) => built.includes(s2)).map((s2) => (
+      {/* Com 1 item só na mesa, dá para testá-lo sozinho numa estação (ex.: Semente na Estufa vira Broto) */}
+      <div className="relative flex items-center gap-1.5 px-3 py-1.5 flex-wrap min-h-[44px]">
+        {a && !b && <span className="text-[13px] text-[#E4DEFF] drop-shadow">{t('lab.station')}</span>}
+        {a && !b && ['caldeirao', 'estufa', 'alambique'].filter((s2) => built.includes(s2)).map((s2) => (
           <button
             key={s2}
             type="button"
@@ -244,10 +244,6 @@ export default function Lab() {
           ))}
           {Array.from({ length: lockedCount }, (_, k) => <LockedCard key={`l${k}`} />)}
         </div>
-        <div className="shrink-0 flex items-center gap-2 rounded-xl border border-[#C99A5E] bg-[#F7E4B8] px-2.5 py-1.5">
-          <span className="w-6 h-6 shrink-0 rounded-full bg-[#B07A3C] text-[#F7E4B8] font-bold flex items-center justify-center text-sm">i</span>
-          <span className="text-[12px] leading-tight text-[#4A2A0E]">{t('lab.tapTwo')}</span>
-        </div>
       </div>
     </div>
   );
@@ -260,51 +256,5 @@ function SlotBox({ id, onClear }) {
       <img src="/assets/ui/lab-slot.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full pointer-events-none" />
       {it && <Art src={`items/${it.id}.png`} label={itemName(it)} className="relative w-[50px] h-[50px] text-[10px]" rounded="rounded-lg" />}
     </button>
-  );
-}
-
-const PREP = { caldeirao: 'no', estufa: 'na', alambique: 'no', forja: 'na' };
-
-// Produzir direto do Lab: escolhe a quantidade e manda para a estação do item
-function ProduceBar({ itemId }) {
-  const { state, dispatch } = useGame();
-  const it = ITEM[itemId];
-  const [qty, setQty] = useState(1);
-  const [sent, setSent] = useState(null);
-  if (it.type !== 'fusao' && it.type !== 'processo') return null;
-  const station = it.station;
-  const st = STATIONS[station];
-  const cfg = st.levels[state.stations[station]];
-  if (!cfg) return <p className="mx-4 mb-1 text-center text-[13px] text-texto2">{t('lab.needStation', { s: st.pt })}</p>;
-  const ings = ingredientsOf(itemId);
-  const maxByIngredients = ings.length ? Math.min(...ings.map((g) => state.inventory[g] || 0)) : Infinity;
-  const max = Math.max(1, Math.min(cfg.batch, maxByIngredients));
-  const q = Math.min(qty, max);
-  const reason = canProduce(state, station, itemId, q);
-  const go = () => {
-    dispatch({ type: 'PRODUCE', station, item: itemId, qty: q, now: Date.now() });
-    setSent(q);
-    setTimeout(() => setSent(null), 2500);
-  };
-  return (
-    <div className="mx-3 mb-1 bg-painel border border-borda rounded-2xl px-3 py-2.5 flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <span className="text-[13px] text-texto2 flex-grow">{t('lab.produceIn', { p: PREP[station], s: st.pt })} · {formatTime(jobDuration(state, station, itemId, q) / 1000)}</span>
-        <button type="button" onClick={() => setQty(Math.max(1, q - 1))} className="w-8 h-8 rounded-[10px] bg-fundo2">-</button>
-        <b className="w-6 text-center">{q}</b>
-        <button type="button" onClick={() => setQty(Math.min(max, q + 1))} className="w-8 h-8 rounded-[10px] bg-fundo2">+</button>
-        <button type="button" onClick={() => setQty(max)} className="px-2 h-8 rounded-[10px] bg-fundo2 text-xs">{t('lab.max')}</button>
-      </div>
-      {ings.length > 0 && (
-        <span className="text-xs text-texto2">{ings.map((g) => `${itemName(ITEM[g])}: ${state.inventory[g] || 0}/${q}`).join(' · ')}</span>
-      )}
-      {sent ? (
-        <p className="text-center text-sm text-verde font-semibold">{t('lab.sent', { n: sent, i: itemName(it), p: PREP[station], s: st.pt })}</p>
-      ) : (
-        <Button kind="green" className="!min-h-[44px] !text-base" disabled={!!reason} onClick={go}>
-          {reason === 'queues' ? t('lab.busy', { s: st.pt }) : reason === 'ingredients' ? t('station.missing') : t('lab.produce', { n: q, i: itemName(it) })}
-        </Button>
-      )}
-    </div>
   );
 }

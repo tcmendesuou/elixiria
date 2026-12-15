@@ -126,26 +126,27 @@ export default function Oficina({ onJournal, onReform }) {
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center gap-2">
+      <div className="relative z-10 flex items-start gap-2">
         <span className="text-sm font-semibold text-[#F3E6FF] bg-[#0B0818aa] rounded-full px-3 py-1.5 truncate">{state.profile.mageName || t('mage.default')}</span>
-        {/* Reformar a Oficina */}
-        <button type="button" onClick={onReform} aria-label={t('reform.title')} className="relative shrink-0">
-          <img src="/assets/ui/reforma.webp" alt="" draggable={false} className="w-[44px] h-[44px] object-contain" />
-          {reformReady && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-verde border-2 border-noite" />}
-        </button>
         <div className="flex-grow" />
         {fever && (
           <span className="text-sm font-bold text-white bg-gradient-to-r from-[#FF8A3D] to-[#C2410C] rounded-full px-3 py-1.5 shrink-0">
             {t('fever.active', { t: formatTime((state.fever.until - now) / 1000) })}
           </span>
         )}
-        {/* Diário do mago: presentes diários, missões e coleções */}
-        <button type="button" onClick={onJournal} aria-label={t('diario.title')} className="relative shrink-0">
-          <Art src="ui/diario.png" label="Diário" className="w-[48px] h-[48px]" rounded="rounded-2xl" />
-          {badge > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#E11D48] text-white text-xs font-bold flex items-center justify-center border-2 border-noite">{badge}</span>
-          )}
-        </button>
+        {/* Diário do mago (presentes, missões e coleções) e, embaixo dele, Reformar Oficina */}
+        <div className="flex flex-col items-center gap-2 shrink-0 self-start">
+          <button type="button" onClick={onJournal} aria-label={t('diario.title')} className="relative">
+            <Art src="ui/diario.png" label="Diário" className="w-[48px] h-[48px]" rounded="rounded-2xl" />
+            {badge > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#E11D48] text-white text-xs font-bold flex items-center justify-center border-2 border-noite">{badge}</span>
+            )}
+          </button>
+          <button type="button" onClick={onReform} aria-label={t('reform.title')} className="relative">
+            <img src="/assets/ui/reforma.webp" alt="" draggable={false} className="w-[50px] h-[50px] object-contain" />
+            {reformReady && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-verde border-2 border-noite" />}
+          </button>
+        </div>
       </div>
 
       {state.royal && (

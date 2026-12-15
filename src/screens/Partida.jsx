@@ -118,6 +118,7 @@ export default function Partida({ sector, onExit }) {
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState('play'); // play | won | offer | lost
+  const [newsSeen, setNewsSeen] = useState(false); // tela de novidade já vista
   const [boughtMoves, setBoughtMoves] = useState(false);
   const pointer = useRef(null);
   const [sparks, setSparks] = useState([]); // brilhos onde peças sumiram
@@ -409,6 +410,14 @@ export default function Partida({ sector, onExit }) {
   const forestName = t(`forest.name.${realm}`);
   const bagList = (items) => Object.entries(items).map(([k, v]) => `${itemName(ITEM[k])} ×${v}`).join(' · ') || t('match.bagEmpty');
   const pageItem = sector.page && !replay ? ITEM[sector.page] : null;
+  const pageKnown = !!pageItem && state.discovered.includes(pageItem.id);
+  // Novidades desta vitória: página nova do Grimório + silvestres achados pela 1ª vez
+  const news = phase === 'won'
+    ? [
+        ...(pageItem && !pageKnown ? [{ id: pageItem.id, page: true }] : []),
+        ...Object.keys(finalBag(replay)).filter((k) => ITEM[k]?.type === 'silvestre' && !state.discovered.includes(k)).map((id) => ({ id })),
+      ]
+    : [];
 
   return (
     <div className="relative flex flex-col flex-grow min-h-0">
@@ -548,6 +557,29 @@ export default function Partida({ sector, onExit }) {
         <BoosterButton icon="embaralhar" label={t('match.shuffle')} count={boosters.embaralhar} onClick={useShuffle} />
       </div>
 
+      {/* Novidade! Aparece grande antes do resultado quando acha algo pela primeira vez */}
+      {news.length > 0 && !newsSeen && (
+        <button type="button" onClick={() => setNewsSeen(true)} className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 px-6 bg-[#0B0818ee]">
+          <span className="text-[30px] font-black text-ouro text-center leading-tight anim-nascer" style={{ textShadow: '0 3px 0 #5A1E6A, 0 0 24px rgba(251,191,36,0.7)' }}>
+            {t('match.newTitle')}
+          </span>
+          <div className="flex flex-wrap justify-center gap-4">
+            {news.map((n, k) => (
+              <div key={n.id} className="flex flex-col items-center gap-1.5 anim-nascer" style={{ animationDelay: `${200 + k * 220}ms`, animationFillMode: 'backwards' }}>
+                <div className="relative w-[128px] h-[128px] flex items-center justify-center">
+                  <img src="/assets/ui/brilhos.webp" alt="" draggable={false} className="absolute -inset-6 w-[176px] max-w-none opacity-90 pointer-events-none" />
+                  <span className="absolute inset-2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.45),transparent_70%)]" />
+                  <Art src={`items/${n.id}.png`} label={itemName(ITEM[n.id])} className="relative w-[104px] h-[104px]" rounded="rounded-2xl" />
+                </div>
+                <span className="text-[18px] font-bold text-white text-center">{itemName(ITEM[n.id])}</span>
+                <span className="text-[12px] font-semibold text-[#E9D8FF] bg-[#5A2A6A] rounded-full px-2.5 py-0.5">{n.page ? t('match.newRecipe') : t('match.newIngredient')}</span>
+              </div>
+            ))}
+          </div>
+          <span className="text-[13px] text-[#C9B8F0] mt-2">{t('match.tapContinue')}</span>
+        </button>
+      )}
+
       {/* Fim de partida */}
       {phase !== 'play' && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center px-4 overflow-y-auto">
@@ -588,7 +620,7 @@ export default function Partida({ sector, onExit }) {
                   <div className="relative w-full aspect-[985/178]">
                     <img src="/assets/ui/cartao-pagina.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
                     <div className="absolute left-[21%] right-[6%] top-[14%] bottom-[16%] flex flex-col justify-center text-[#3B2A12] leading-tight">
-                      <span className="text-[11px] font-bold tracking-wide text-[#8A6A2E]">{t('match.page')}</span>
+                      <span className="text-[11px] font-bold tracking-wide text-[#8A6A2E]">{pageKnown ? t('match.pageKnown') : t('match.page')}</span>
                       <span className="text-[15px] font-black">
                         {itemName(pageItem)}
                         {pageItem.type === 'fusao' ? ` = ${itemName(ITEM[pageItem.a])} + ${itemName(ITEM[pageItem.b])}` : ''}

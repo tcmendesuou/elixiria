@@ -15,7 +15,7 @@ const EXTRA_MOVES_COST = 15;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Obstáculo de cada setor (nome na Tabela Mestre) → arte
-const OBSTACLE_ART = { Musgo: 'musgo', 'Terra batida': 'terra', Raiz: 'raiz', 'Casca de árvore': 'raiz', Gelo: 'gelo', 'Rocha de cristal': 'gelo' };
+const OBSTACLE_ART = { Musgo: 'musgo', 'Terra batida': 'terra', Raiz: 'raiz', 'Casca de árvore': 'casca', Gelo: 'gelo', 'Rocha de cristal': 'rocha' };
 const SYMBOL = { row: 'esp-linha-simbolo', col: 'esp-coluna-simbolo', bomb: 'esp-bomba-simbolo' };
 
 function PieceView({ cell, obstacle, selected }) {

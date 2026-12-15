@@ -16,7 +16,7 @@ export function goalText(goal) {
 
 // Pontos da trilha na arte do mapa (em % da imagem), do setor 1 (embaixo) para cima.
 // A cada 8 setores o mapa se repete espelhado, para caber os 15 setores do reino.
-const PATH = [
+const PATH_1 = [
   { x: 45, y: 92.7 },
   { x: 26, y: 78.7 },
   { x: 44, y: 66.3 },
@@ -26,7 +26,22 @@ const PATH = [
   { x: 55, y: 30.9 },
   { x: 75.8, y: 24.5 },
 ];
-const MAP_RATIO = 784 / 504; // altura / largura da arte do mapa
+// Trilha do mapa do reino 2 (Bosque das Ervas)
+const PATH_2 = [
+  { x: 45, y: 93 },
+  { x: 37, y: 83 },
+  { x: 58, y: 72 },
+  { x: 44, y: 62 },
+  { x: 54, y: 51 },
+  { x: 45, y: 41 },
+  { x: 58, y: 30 },
+  { x: 62, y: 13 },
+];
+// Mapa de cada reino: arte, trilha e proporção (altura / largura). Reino sem mapa usa o do reino 1.
+const MAPS = {
+  1: { img: 'forest/mapa-1.webp', path: PATH_1, ratio: 784 / 504 },
+  2: { img: 'forest/mapa-2.webp', path: PATH_2, ratio: 1920 / 1080 },
+};
 
 function SectorMarker({ s, stars, state: st, selected, onTap, refEl }) {
   return (
@@ -69,7 +84,9 @@ export default function Floresta({ onPlay }) {
   const open = sectors.find((s) => s.sector === (pick || Math.min(current, sectors.length)));
 
   // Mapa: quantos pedaços de arte empilhados e onde fica cada setor
-  const segH = mapW * MAP_RATIO;
+  const map = MAPS[state.realm] || MAPS[1];
+  const PATH = map.path;
+  const segH = mapW * map.ratio;
   const segments = Math.ceil(sectors.length / PATH.length);
   const placed = sectors.map((s, i) => {
     const seg = Math.floor(i / PATH.length);
@@ -111,8 +128,7 @@ export default function Floresta({ onPlay }) {
             return (
               <img
                 key={k}
-                src={`/assets/forest/mapa-${state.realm}.webp`}
-                onError={(e) => { if (!e.currentTarget.src.endsWith('mapa-1.webp')) e.currentTarget.src = '/assets/forest/mapa-1.webp'; }}
+                src={`/assets/${map.img}`}
                 alt=""
                 draggable={false}
                 className="absolute left-0 w-full pointer-events-none"

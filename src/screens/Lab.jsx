@@ -218,7 +218,7 @@ export default function Lab() {
         className="relative mx-2.5 mt-1 mb-2 rounded-[20px] border-[3px] border-[#8B5A2B] p-2.5 flex flex-col gap-2 flex-grow min-h-0 shadow-[inset_0_0_18px_rgba(120,70,20,0.35)]"
         style={{ background: 'linear-gradient(180deg,#EBC992 0%,#DDB273 100%)' }}
       >
-        <div className="flex gap-1 p-1 rounded-full bg-[#5A3418] border border-[#3A2010] text-[13px] font-bold self-start max-w-full overflow-x-auto">
+        <div className="shrink-0 flex gap-1 p-1 rounded-full bg-[#5A3418] border border-[#3A2010] text-[13px] font-bold self-start max-w-full overflow-x-auto">
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -239,7 +239,7 @@ export default function Lab() {
           ))}
           {Array.from({ length: lockedCount }, (_, k) => <LockedCard key={`l${k}`} />)}
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-[#C99A5E] bg-[#F7E4B8] px-2.5 py-1.5">
+        <div className="shrink-0 flex items-center gap-2 rounded-xl border border-[#C99A5E] bg-[#F7E4B8] px-2.5 py-1.5">
           <span className="w-6 h-6 shrink-0 rounded-full bg-[#B07A3C] text-[#F7E4B8] font-bold flex items-center justify-center text-sm">i</span>
           <span className="text-[12px] leading-tight text-[#4A2A0E]">{t('lab.tapTwo')}</span>
         </div>

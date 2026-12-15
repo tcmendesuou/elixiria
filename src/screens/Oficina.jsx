@@ -51,8 +51,8 @@ function stationVisible(id, state, level) {
 // Posição de cada estação no chão da oficina (% da cena)
 const SPOTS = {
   caldeirao: { left: '64%', top: '42%', size: 160 },
-  estufa: { left: '24%', top: '34%', size: 104 },
-  alambique: { left: '30%', top: '18%', size: 104 },
+  estufa: { left: '22%', top: '37%', size: 118 },
+  alambique: { left: '44%', top: '21%', size: 108 },
   forja: { left: '74%', top: '16%', size: 104 },
 };
 

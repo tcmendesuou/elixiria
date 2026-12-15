@@ -34,7 +34,7 @@ export default function Reino() {
       <div className="flex flex-col flex-grow px-3 min-h-0 overflow-y-auto pb-3 gap-2.5">
         {/* Vila do reino */}
         <div className="relative shrink-0">
-          <Art src={`scenes/reino-${state.realm}.png`} label={current.pt} className="w-full h-auto aspect-[795/460]" rounded="rounded-[20px]" />
+          <Art src={`scenes/reino-${state.realm}.png`} label={current.pt} className="w-full h-auto max-h-[230px]" rounded="rounded-[20px]" />
           <div className="absolute top-2 left-1/2 -translate-x-1/2 h-[42px] flex items-center justify-center px-6" style={{ minWidth: 200 }}>
             <img src="/assets/ui/placa-madeira.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
             <span className="relative text-[18px] font-bold text-[#FBE7B5] drop-shadow-[0_2px_0_rgba(0,0,0,0.6)] whitespace-nowrap">{current.pt}</span>

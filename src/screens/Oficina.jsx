@@ -61,12 +61,12 @@ function stationVisible(id, state) {
 // Assim a estação fica sempre no mesmo lugar da arte, em qualquer tamanho de celular.
 const BG_RATIO = 941 / 1672;
 const SCENES = {
-  '1-1': { caldeirao: [68, 60, 34], estufa: [21, 57, 26], alambique: [44, 53, 22] },
-  '1-2': { caldeirao: [68, 60, 34], estufa: [21, 57, 26], alambique: [44, 53, 22] },
-  '1-3': { caldeirao: [68, 60, 34], estufa: [21, 57, 26], alambique: [44, 53, 22] },
-  '2-1': { caldeirao: [72, 62, 34], estufa: [27, 61, 26], alambique: [50, 57, 22] },
-  '2-2': { caldeirao: [56, 62, 34], estufa: [20, 61, 26], alambique: [83, 58, 22] },
-  '2-3': { caldeirao: [60, 63, 34], estufa: [25, 62, 26], alambique: [84, 59, 22] },
+  '1-1': { caldeirao: [68, 60, 34], estufa: [21, 53, 31], alambique: [44, 53, 22] },
+  '1-2': { caldeirao: [68, 60, 34], estufa: [21, 53, 31], alambique: [44, 53, 22] },
+  '1-3': { caldeirao: [68, 60, 34], estufa: [21, 53, 31], alambique: [44, 53, 22] },
+  '2-1': { caldeirao: [72, 62, 34], estufa: [27, 57, 31], alambique: [50, 57, 22] },
+  '2-2': { caldeirao: [56, 62, 34], estufa: [20, 57, 31], alambique: [83, 58, 22] },
+  '2-3': { caldeirao: [60, 63, 34], estufa: [24, 58, 31], alambique: [84, 59, 22] },
 };
 const sceneKey = (realm, lvl) => (SCENES[`${realm}-${lvl}`] ? `${realm}-${lvl}` : SCENES[`2-${lvl}`] ? `2-${lvl}` : '1-1');
 

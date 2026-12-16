@@ -120,6 +120,8 @@ export default function Partida({ sector, onExit }) {
   const [phase, setPhase] = useState('play'); // play | won | offer | lost
   const [newsSeen, setNewsSeen] = useState(false); // tela de novidade já vista
   const [lostNews, setLostNews] = useState([]); // silvestres novos achados numa derrota
+  const [confirmExit, setConfirmExit] = useState(false);
+  const [videoUsed, setVideoUsed] = useState(false);
   const [boughtMoves, setBoughtMoves] = useState(false);
   const pointer = useRef(null);
   const [sparks, setSparks] = useState([]); // brilhos onde peças sumiram
@@ -406,8 +408,13 @@ export default function Partida({ sector, onExit }) {
     setBoughtMoves(true);
     setPhase('play');
   };
-  const exitMidGame = () => {
-    if (window.confirm(t('match.exitConfirm'))) giveUp();
+  // Sair no meio: abre a confirmação do próprio jogo (sem a caixa feia do Android)
+  const exitMidGame = () => setConfirmExit(true);
+  // +5 jogadas assistindo vídeo, a qualquer momento (1 vez por partida)
+  const videoMoves = () => {
+    if (videoUsed) return;
+    setVideoUsed(true);
+    setMoves((m) => m + 5);
   };
 
   const forestName = t(`forest.name.${realm}`);
@@ -434,8 +441,23 @@ export default function Partida({ sector, onExit }) {
       />
       <div className="absolute inset-0 bg-[#0B081866] pointer-events-none" />
 
-      {/* Título: floresta e setor */}
+      {/* Título: floresta e setor, com Sair (X) à esquerda e +5 jogadas (vídeo) à direita */}
       <div className="relative flex flex-col items-center" style={{ paddingTop: 'calc(var(--sat) + 12px)' }}>
+        <button type="button" onClick={exitMidGame} aria-label={t('match.exit')} className="absolute left-3 w-[44px] h-[44px]" style={{ top: 'calc(var(--sat) + 12px)' }}>
+          <img src="/assets/ui/botao-fechar.webp" alt="" draggable={false} className="w-full h-full" />
+        </button>
+        {phase === 'play' && !videoUsed && (
+          <button
+            type="button"
+            onClick={videoMoves}
+            aria-label={t('match.videoMovesTop')}
+            className="absolute right-3 flex flex-col items-center justify-center w-[56px] h-[56px] rounded-2xl border-2 border-ouro bg-gradient-to-b from-[#8B3FD1] to-[#5A1E8A] shadow-[0_3px_0_#3A1050] anim-dica"
+            style={{ top: 'calc(var(--sat) + 8px)' }}
+          >
+            <span className="text-[18px] font-black leading-none text-white">+5</span>
+            <span className="text-[10px] font-semibold leading-tight text-[#FBE7B5]">▶ {t('match.video')}</span>
+          </button>
+        )}
         <div className="relative h-[44px] flex items-center justify-center px-6" style={{ minWidth: 220 }}>
           <img src="/assets/ui/placa-madeira.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full" />
           <span className="relative text-[19px] font-bold text-[#FBE7B5] drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]">{forestName}</span>
@@ -448,9 +470,6 @@ export default function Partida({ sector, onExit }) {
 
       {/* Pausa, jogadas e meta */}
       <div className="relative flex items-stretch gap-2 px-3 pt-2 pb-1.5">
-        <button type="button" onClick={exitMidGame} aria-label={t('match.exit')} className="w-[52px] shrink-0">
-          <img src="/assets/ui/pausa.webp" alt="" draggable={false} className="w-full h-full object-contain" />
-        </button>
         <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-[#7A3A7A] bg-gradient-to-b from-[#4A2048] to-[#2E1430] px-3.5 py-1">
           <span className="text-[11px] text-[#E9D8FF]">{t('match.moves')}</span>
           <span className="text-[24px] font-black leading-none text-white">{moves}</span>
@@ -559,6 +578,18 @@ export default function Partida({ sector, onExit }) {
         <BoosterButton icon="varinha" label={t('match.wand')} count={boosters.varinha} active={wand} onClick={() => setWand(!wand)} />
         <BoosterButton icon="embaralhar" label={t('match.shuffle')} count={boosters.embaralhar} onClick={useShuffle} />
       </div>
+
+      {/* Confirmação de saída */}
+      {confirmExit && phase === 'play' && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center px-6 bg-[#0B0818cc]">
+          <div className="w-full rounded-[22px] border-[3px] border-[#C98A3A] bg-gradient-to-b from-[#3A1A48] to-[#24102E] p-4 flex flex-col gap-3 shadow-[0_8px_24px_rgba(0,0,0,0.6)]">
+            <span className="text-[20px] font-bold text-ouro text-center">{t('match.exitTitle')}</span>
+            <p className="text-[15px] text-[#E9D8FF] text-center leading-snug">{t('match.exitConfirm')}</p>
+            <ArtButton kind="dourado" onClick={() => setConfirmExit(false)}>{t('match.keepPlaying')}</ArtButton>
+            <ArtButton kind="roxo" onClick={() => { setConfirmExit(false); giveUp(); }}>{t('match.exit')}</ArtButton>
+          </div>
+        </div>
+      )}
 
       {/* Novidade! Aparece grande antes do resultado quando acha algo pela primeira vez */}
       {news.length > 0 && !newsSeen && (

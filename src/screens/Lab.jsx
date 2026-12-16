@@ -194,21 +194,31 @@ export default function Lab() {
       </p>
 
 
-      {/* Estações e Oráculo */}
-      {/* Com 1 item só na mesa, dá para testá-lo sozinho numa estação (ex.: Semente na Estufa vira Broto) */}
-      <div className="relative flex items-center gap-1.5 px-3 py-1.5 flex-wrap min-h-[44px]">
-        {a && !b && <span className="text-[13px] text-[#E4DEFF] drop-shadow">{t('lab.station')}</span>}
-        {a && !b && ['caldeirao', 'estufa', 'alambique'].filter((s2) => built.includes(s2)).map((s2) => (
-          <button
-            key={s2}
-            type="button"
-            onClick={() => tapStation(s2)}
-            disabled={!built.includes(s2)}
-            className="rounded-full border-2 border-[#7A3A7A] bg-gradient-to-b from-[#5A2560] to-[#3A1540] text-[#F3E0FF] px-3 py-1 text-[13px] font-semibold shadow disabled:opacity-40"
-          >
-            {STATIONS[s2].pt}
-          </button>
-        ))}
+      {/* Testar sozinho: com 1 item só na mesa, ele pode ir sozinho para uma estação (ex.: Semente na Estufa vira Broto) */}
+      {a && !b && (
+        <div className="relative mx-3 mt-1 rounded-[16px] border-2 border-[#C98A3A] bg-gradient-to-b from-[#4A2458f2] to-[#2A1236f2] px-3 py-2 flex flex-col gap-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[16px] font-bold text-ouro">{t('lab.aloneTitle')}</span>
+            <span className="text-[12px] text-[#C9B8F0] truncate">{t('lab.aloneHint', { i: itemName(ITEM[a]) })}</span>
+          </div>
+          <div className="flex gap-2">
+            {['caldeirao', 'estufa', 'alambique'].filter((s2) => built.includes(s2)).map((s2) => (
+              <button
+                key={s2}
+                type="button"
+                onClick={() => tapStation(s2)}
+                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border-2 border-ouro bg-gradient-to-b from-[#FFE08A] to-[#F2A81D] py-1 shadow-[0_2px_0_#A86A10] active:translate-y-[2px] active:shadow-none"
+              >
+                <img src={`/assets/stations/icone-${s2}.webp`} alt="" draggable={false} className="w-6 h-6 object-contain" />
+                <span className="text-[13px] font-bold text-[#4A1E5A]">{STATIONS[s2].pt}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Oráculo */}
+      <div className="relative flex items-center gap-1.5 px-3 py-1.5">
         <button
           type="button"
           onClick={oracle}

@@ -150,7 +150,7 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
           {/* Guarda-roupa: abre a partir do reino 2 */}
           {state.realm >= WARDROBE_FROM_REALM && (
             <button type="button" onClick={onWardrobe} aria-label={t('wardrobe.title')} className="relative w-[50px] h-[50px]">
-              <Art src="ui/guarda-roupa.png" label="👗" className="w-full h-full text-[22px]" rounded="rounded-full" />
+              <Art src="ui/guarda-roupa.webp" label="👗" className="w-full h-full text-[22px]" rounded="rounded-full" />
             </button>
           )}
         </div>

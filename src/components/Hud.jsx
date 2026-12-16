@@ -17,8 +17,9 @@ export default function Hud({ onMenu }) {
   const { state, level } = useGame();
   return (
     <div className="flex items-center gap-1.5 px-2.5 pb-2 relative z-10" style={{ paddingTop: 'calc(var(--sat) + 12px)' }}>
-      <div className="w-10 h-10 rounded-full bg-magia flex items-center justify-center font-bold" title="Nível do mago">
-        {level}
+      <div className="w-11 h-11 relative flex items-center justify-center font-bold text-white text-[17px] shrink-0" title="Nível do mago">
+        <img src="/assets/ui/moldura-nivel.webp" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-contain" />
+        <span className="relative" style={{ textShadow: '0 0 2px #3A1458, 1px 1px 0 #3A1458, -1px -1px 0 #3A1458, 1px -1px 0 #3A1458, -1px 1px 0 #3A1458' }}>{level}</span>
       </div>
       <Chip icon="ui/moeda.webp" value={state.gold.toLocaleString('pt-BR')} label="Ouro" />
       <Chip icon="ui/cristais.webp" value={state.crystals} label="Cristais" />

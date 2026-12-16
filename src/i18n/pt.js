@@ -338,4 +338,15 @@ export default {
   'station.evolveSpeed': 'Velocidade: +{a}% → +{b}%',
   'station.evolveNeed': 'Precisa de:',
   'station.evolveOficina': 'Oficina {k}',
+  // Guarda-roupa
+  'wardrobe.title': 'Guarda-roupa',
+  'wardrobe.normal': 'Normais',
+  'wardrobe.special': 'Especiais',
+  'wardrobe.level': 'Mago nível {n}',
+  'wardrobe.wear': 'Vestir',
+  'wardrobe.remove': 'Tirar',
+  'wardrobe.total': 'Vestindo agora: {b}',
+  'wardrobe.none': 'Nenhum bônus de roupa vestido.',
+  'wardrobe.soonTitle': 'Novas peças chegando',
+  'wardrobe.soonText': 'As roupas desta parte ainda estão sendo costuradas. Volte em breve!',
 };

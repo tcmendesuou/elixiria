@@ -10,6 +10,7 @@ import StationPanel from './StationPanel.jsx';
 import { OrderSheet, OrdersListSheet, RewardSheet, itemLabel } from './OrderPanels.jsx';
 import RoyalPanel, { RoyalBanner } from './RoyalPanel.jsx';
 import { oficinaLevel, keyLabel, reformStatus } from '../data/oficina.js';
+import { WARDROBE_FROM_REALM } from '../data/wardrobe.js';
 import { t, itemName } from '../i18n/index.js';
 
 function Station({ id, w, onOpen, style }) {
@@ -70,7 +71,7 @@ const SCENES = {
 };
 const sceneKey = (realm, lvl) => (SCENES[`${realm}-${lvl}`] ? `${realm}-${lvl}` : SCENES[`2-${lvl}`] ? `2-${lvl}` : '1-1');
 
-export default function Oficina({ onJournal, onReform }) {
+export default function Oficina({ onJournal, onReform, onWardrobe }) {
   const { state, dispatch, level } = useGame();
   const [panel, setPanel] = useState(null); // { kind: 'station'|'order'|'list', id }
   const [reward, setReward] = useState(null); // { order, gold, xp }
@@ -146,6 +147,12 @@ export default function Oficina({ onJournal, onReform }) {
             <img src="/assets/ui/reforma.webp" alt="" draggable={false} className="w-[50px] h-[50px] object-contain" />
             {reformReady && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-verde border-2 border-noite" />}
           </button>
+          {/* Guarda-roupa: abre a partir do reino 2 */}
+          {state.realm >= WARDROBE_FROM_REALM && (
+            <button type="button" onClick={onWardrobe} aria-label={t('wardrobe.title')} className="relative w-[50px] h-[50px]">
+              <Art src="ui/guarda-roupa.png" label="👗" className="w-full h-full text-[22px]" rounded="rounded-full" />
+            </button>
+          )}
         </div>
       </div>
 

@@ -9,6 +9,7 @@ import { CLIENT } from '../data/clients.js';
 import { sectorsOf } from '../data/forest.js';
 import { ROYAL, LAST_V1_REALM } from '../data/royal.js';
 import { OFICINA_MAX, oficinaCfg, oficinaKey, reformStatus } from '../data/oficina.js';
+import { OUTFIT, wardrobeBonus } from '../data/wardrobe.js';
 import { dayKey, DAILY_REWARDS, MISSION_POOL, MISSIONS_PER_DAY, MISSIONS_FROM_LEVEL, MISSIONS_BONUS, COLLECTIONS, FEVER } from '../data/retention.js';
 
 const SAVE_VERSION = 1;
@@ -33,6 +34,7 @@ export function newGame() {
     nextClientAt: 0,
     ordersServed: 0,
     oficina: { level: 1, orders: 0 }, // nível da Oficina no reino atual e pedidos entregues neste nível (prosperidade)
+    wardrobe: { owned: [], equipped: {} }, // guarda-roupa: peças compradas e vestidas (1 por parte)
     forest: {}, // { reino: { setor: estrelas } }
     royal: null, // Encomenda Real em andamento: { realm, step, deadline }
     royalDone: {}, // { reino: true }
@@ -54,7 +56,7 @@ export const feverActive = (state, now = Date.now()) => (state.fever?.until || 0
 
 // Quanto tempo (ms) uma produção leva nesta estação (a Febre da Loja deixa 2x mais rápido)
 export function jobDuration(state, station, itemId, qty, now = Date.now()) {
-  const speed = (STATIONS[station].levels[state.stations[station]]?.speed || 1) * (feverActive(state, now) ? FEVER.speed : 1);
+  const speed = (STATIONS[station].levels[state.stations[station]]?.speed || 1) * (feverActive(state, now) ? FEVER.speed : 1) * (1 + wardrobeBonus(state).speed);
   return Math.round(((ITEM[itemId].time || 10) * qty * 1000) / speed);
 }
 
@@ -258,6 +260,27 @@ function reducer(state, action) {
       if (!cfg || state.gold < cfg.cost || !stationLevelAllowed(state, action.station, lvl + 1)) return state;
       return { ...state, gold: state.gold - cfg.cost, stations: { ...state.stations, [action.station]: lvl + 1 } };
     }
+    case 'BUY_OUTFIT': {
+      const o = OUTFIT[action.id];
+      if (!o || state.wardrobe.owned.includes(o.id) || levelFromXp(state.xp) < o.mageLevel) return state;
+      const gold = o.price.gold || 0;
+      const crystals = o.price.crystals || 0;
+      if (state.gold < gold || state.crystals < crystals) return state;
+      return {
+        ...state,
+        gold: state.gold - gold,
+        crystals: state.crystals - crystals,
+        // compra e já veste
+        wardrobe: { owned: [...state.wardrobe.owned, o.id], equipped: { ...state.wardrobe.equipped, [o.slot]: o.id } },
+      };
+    }
+    case 'EQUIP_OUTFIT': {
+      if (!state.wardrobe.owned.includes(action.id)) return state;
+      const equipped = { ...state.wardrobe.equipped };
+      if (action.on) equipped[action.slot] = action.id;
+      else delete equipped[action.slot];
+      return { ...state, wardrobe: { ...state.wardrobe, equipped } };
+    }
     case 'REFORM_OFICINA': {
       // Reforma: paga o ouro, sobe um nível e a prosperidade (pedidos) começa de novo
       const st = reformStatus(state, levelFromXp(state.xp));
@@ -444,6 +467,7 @@ function hydrate(saved) {
     }
   }
   merged.profile = { ...base.profile, ...(saved.profile || {}) };
+  merged.wardrobe = { ...base.wardrobe, ...(saved.wardrobe || {}) };
   delete merged.profile.shopName;
   // A primeira oferta da Febre só aparece uns minutos depois de abrir o jogo
   const fever = { ...base.fever, ...(saved.fever || {}), offerUntil: 0 };

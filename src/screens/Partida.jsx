@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Art from '../components/Art.jsx';
+import { wardrobeBonus } from '../data/wardrobe.js';
 import { useGame } from '../game/GameContext.jsx';
 import {
   COLS, ROWS, createBoard, findRuns, findMove, swap, adjacent, canMove, clearStep, rainbowCells, collapse, hasMove, shuffle, isPiece, isObstacle,
@@ -109,7 +110,7 @@ export default function Partida({ sector, onExit }) {
   const replay = !!(state.forest[realm] || {})[sector.sector];
   const targetColor = useMemo(() => sector.sector % (sector.colors || 5), [sector]);
   const [board, setBoard] = useState(() => createBoard(sector.goal, { colors: sector.colors, layers: sector.layers }));
-  const [moves, setMoves] = useState(sector.moves);
+  const [moves, setMoves] = useState(() => sector.moves + wardrobeBonus(state).moves); // roupa pode dar jogadas extras
   const [hits, setHits] = useState(0);
   const [collected, setCollected] = useState(0);
   const [chestOpen, setChestOpen] = useState(!sector.goal.chest);
@@ -153,7 +154,7 @@ export default function Partida({ sector, onExit }) {
         }
       } else {
         acc.hits++;
-        if (Math.random() < DROP_CHANCE) {
+        if (Math.random() < DROP_CHANCE * (1 + wardrobeBonus(state).drop)) {
           const d = sector.drops[Math.floor(Math.random() * sector.drops.length)];
           acc.bag[d] = (acc.bag[d] || 0) + 1;
         }

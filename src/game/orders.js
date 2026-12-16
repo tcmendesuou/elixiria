@@ -4,6 +4,7 @@ import { discoverableNow } from '../data/recipes.js';
 import { ECONOMY } from '../data/economy.js';
 import { clientsFor } from '../data/clients.js';
 import { oficinaLevel, oficinaCfg } from '../data/oficina.js';
+import { wardrobeBonus } from '../data/wardrobe.js';
 
 const rand = (n) => Math.floor(Math.random() * n);
 
@@ -61,7 +62,7 @@ export function orderGold(order, ITEM, state) {
   const base = order.items.reduce((s, i) => s + (ITEM[i.id].value || 10) * i.qty, 0);
   // Cada nível do mago acima do 1 soma +6% no valor dos pedidos
   const mageBonus = 1 + 0.06 * (levelFromXp(state.xp || 0) - 1);
-  const mult = ECONOMY.realmGoldMultiplier(state.realm) * oficinaCfg(state).mult * mageBonus * (order.mystery ? 1 + ECONOMY.mysteryBonus : 1);
+  const mult = ECONOMY.realmGoldMultiplier(state.realm) * oficinaCfg(state).mult * mageBonus * (1 + wardrobeBonus(state).gold) * (order.mystery ? 1 + ECONOMY.mysteryBonus : 1);
   return Math.round(base * mult);
 }
 

@@ -7,8 +7,8 @@ export const STATIONS = {
     levels: [
       null,
       { cost: 0, queues: 1, batch: 10, speed: 1.0, at: 11 },
-      { cost: 4500, queues: 2, batch: 15, speed: 1.1, at: 13 },
-      { cost: 24000, queues: 3, batch: 20, speed: 1.2, at: 23 },
+      { cost: 4500, queues: 2, batch: 15, speed: 1.1, at: 12 }, // Oficina 2 do reino 1
+      { cost: 24000, queues: 3, batch: 20, speed: 1.2, at: 13 }, // Oficina 3 do reino 1
     ],
   },
   estufa: {

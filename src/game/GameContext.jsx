@@ -73,14 +73,21 @@ export function collectionStatus(state, col) {
 }
 
 // Quantas coisas há para resgatar (bolinha no botão do Diário)
-export function journalBadge(state, level, now = Date.now()) {
-  let n = dailyAvailable(state, now) ? 1 : 0;
+// Quantos prêmios esperando em cada aba do Diário
+export function journalBadges(state, level, now = Date.now()) {
+  const daily = dailyAvailable(state, now) ? 1 : 0;
+  let missions = 0;
   if (level >= MISSIONS_FROM_LEVEL) {
-    n += state.missions.list.filter((m) => !m.claimed && m.progress >= m.target).length;
-    if (!state.missions.bonus && state.missions.list.length && state.missions.list.every((m) => m.claimed)) n += 1;
+    missions += state.missions.list.filter((m) => !m.claimed && m.progress >= m.target).length;
+    if (!state.missions.bonus && state.missions.list.length && state.missions.list.every((m) => m.claimed)) missions += 1;
   }
-  n += COLLECTIONS.filter((c) => c.realm <= state.realm && !state.collections.includes(c.id) && collectionStatus(state, c).done).length;
-  return n;
+  const collections = COLLECTIONS.filter((c) => c.realm <= state.realm && !state.collections.includes(c.id) && collectionStatus(state, c).done).length;
+  return { daily, missions, collections };
+}
+
+export function journalBadge(state, level, now = Date.now()) {
+  const b = journalBadges(state, level, now);
+  return b.daily + b.missions + b.collections;
 }
 
 function applyReward(state, r) {

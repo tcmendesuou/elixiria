@@ -164,8 +164,17 @@ export default function Lab() {
         </span>
       </div>
 
-      {/* Mesa de mistura */}
+      {/* Mesa de mistura, com o Oráculo flutuando no canto */}
       <div className="relative flex items-center justify-center gap-1.5 pt-2 px-3">
+        <button
+          type="button"
+          onClick={oracle}
+          aria-label={t('lab.oracle')}
+          className="absolute z-10 right-2.5 -bottom-[50px] w-[46px] h-[46px] rounded-full border-[3px] border-ouro bg-gradient-to-b from-[#6A2A8A] to-[#3A1050] shadow-[0_0_12px_rgba(251,191,36,0.55)] flex items-center justify-center"
+        >
+          <img src="/assets/items/bola_cristal.webp" alt="" draggable={false} className="w-[34px] h-[34px] object-contain" />
+          {state.hints > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-ouro text-[#4A1E5A] text-[11px] font-black flex items-center justify-center border-2 border-[#3A1050]">{state.hints}</span>}
+        </button>
         <SlotBox id={a} onClear={() => setA(null)} />
         <span className="text-3xl font-black text-ouro drop-shadow-[0_2px_0_#7A4A10]">+</span>
         <SlotBox id={b} onClear={() => setB(null)} />
@@ -189,43 +198,28 @@ export default function Lab() {
           )}
         </div>
       </div>
-      <p className={`relative text-center text-sm min-h-[20px] px-4 pt-4 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${result?.kind === 'new' ? 'text-ouro font-semibold' : 'text-[#E4DEFF]'}`}>
+      <p className={`relative text-center text-sm min-h-[20px] px-14 pt-3.5 pb-0.5 truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${result?.kind === 'new' ? 'text-ouro font-semibold' : 'text-[#E4DEFF]'}`}>
         {result ? (result.kind === 'new' ? itemName(resultItem) : `${result.text}${resultItem ? ' ' + itemName(resultItem) : ''}`) : ''}
       </p>
 
 
-      {/* Testar sozinho: com 1 item só na mesa, ele pode ir sozinho para uma estação (ex.: Semente na Estufa vira Broto) */}
-      {a && !b && (
-        <div className="relative mx-3 mt-1 rounded-[16px] border-2 border-[#C98A3A] bg-gradient-to-b from-[#4A2458f2] to-[#2A1236f2] px-3 py-2 flex flex-col gap-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[16px] font-bold text-ouro">{t('lab.aloneTitle')}</span>
-            <span className="text-[12px] text-[#C9B8F0] truncate">{t('lab.aloneHint', { i: itemName(ITEM[a]) })}</span>
-          </div>
-          <div className="flex gap-2">
-            {['caldeirao', 'estufa', 'alambique'].filter((s2) => built.includes(s2)).map((s2) => (
-              <button
-                key={s2}
-                type="button"
-                onClick={() => tapStation(s2)}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border-2 border-ouro bg-gradient-to-b from-[#FFE08A] to-[#F2A81D] py-1 shadow-[0_2px_0_#A86A10] active:translate-y-[2px] active:shadow-none"
-              >
-                <img src={`/assets/stations/icone-${s2}.webp`} alt="" draggable={false} className="w-6 h-6 object-contain" />
-                <span className="text-[13px] font-bold text-[#4A1E5A]">{STATIONS[s2].pt}</span>
-              </button>
-            ))}
-          </div>
+      {/* Sozinho: caixa fixa (não empurra o estoque). Fica ativa com 1 item só na mesa (ex.: Semente na Estufa vira Broto) */}
+      <div className={`relative ml-3 mr-[62px] mt-1 rounded-[14px] border-2 border-[#C98A3A] bg-gradient-to-b from-[#4A2458f2] to-[#2A1236f2] px-2.5 py-1.5 flex items-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.5)] ${a && !b ? '' : 'opacity-55'}`}>
+        <span className="text-[14px] font-bold text-ouro shrink-0">{t('lab.aloneTitle')}</span>
+        <div className="flex gap-1.5 flex-grow">
+          {['caldeirao', 'estufa', 'alambique'].filter((s2) => built.includes(s2)).map((s2) => (
+            <button
+              key={s2}
+              type="button"
+              onClick={() => tapStation(s2)}
+              disabled={!(a && !b)}
+              className="flex-1 flex items-center justify-center gap-1 rounded-lg border-2 border-ouro bg-gradient-to-b from-[#FFE08A] to-[#F2A81D] py-0.5 shadow-[0_2px_0_#A86A10] active:translate-y-[2px] active:shadow-none disabled:shadow-none"
+            >
+              <img src={`/assets/stations/icone-${s2}.webp`} alt="" draggable={false} className="w-5 h-5 object-contain" />
+              <span className="text-[12px] font-bold text-[#4A1E5A] truncate">{STATIONS[s2].pt}</span>
+            </button>
+          ))}
         </div>
-      )}
-
-      {/* Oráculo */}
-      <div className="relative flex items-center gap-1.5 px-3 py-1.5">
-        <button
-          type="button"
-          onClick={oracle}
-          className="ml-auto rounded-full border-2 border-[#A86A10] bg-gradient-to-b from-[#FFD45C] to-[#F2A81D] text-[#5A1E6A] px-3 py-1 text-[13px] font-bold shadow"
-        >
-          {t('lab.oracle')} {state.hints > 0 ? `(${state.hints})` : ''}
-        </button>
       </div>
 
       {/* Estoque / Grimório no pergaminho */}

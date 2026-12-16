@@ -40,9 +40,6 @@ function Hero({ station, lvl, title, subtitle, onClose }) {
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#2E1430] to-transparent" />
         <Art src={img} label={st.pt} className="absolute left-1/2 -translate-x-1/2 bottom-[8%] w-[42%] h-[62%] drop-shadow-[0_8px_8px_rgba(0,0,0,0.5)]" rounded="rounded-2xl" />
       </div>
-      <button type="button" onClick={onClose} aria-label="Fechar" className="absolute top-2 right-2 w-11 h-11">
-        <img src={A('ui/botao-fechar.webp')} alt="" draggable={false} className="w-full h-full" />
-      </button>
       <div className="relative -mt-7 px-3 flex items-end gap-2.5">
         <span className="w-[62px] h-[62px] shrink-0 rounded-full border-[3px] border-ouro bg-[#3A1540] overflow-hidden flex items-center justify-center shadow-lg">
           <Art src={`stations/icone-${station}.png`} label="" className="w-full h-full" rounded="rounded-full" />
@@ -58,12 +55,73 @@ function Hero({ station, lvl, title, subtitle, onClose }) {
 }
 
 // Moldura do painel (sobe de baixo, por cima da tela)
-function Frame({ onClose, children }) {
+// O X (direita) e o botão de evoluir (esquerda) ficam fixos nos cantos; só o conteúdo rola
+function Frame({ onClose, corner = null, overlay = null, children }) {
   return (
     <div className="absolute inset-0 z-30 flex flex-col">
       <button type="button" aria-label="Fechar" className="absolute inset-0 bg-[#0B0818cc]" onClick={onClose} />
-      <div style={{ marginBottom: 'calc(var(--sab) + 6px)' }} className="relative mt-auto max-h-[92%] mx-1.5 rounded-[24px] border-[3px] border-[#D69A3A] bg-gradient-to-b from-[#3A1844] to-[#24102C] shadow-[0_0_0_2px_#5A2A18,0_-8px_24px_rgba(0,0,0,0.5)] flex flex-col overflow-y-auto">
-        {children}
+      <div style={{ marginBottom: 'calc(var(--sab) + 6px)' }} className="relative mt-auto max-h-[92%] mx-1.5 rounded-[24px] border-[3px] border-[#D69A3A] bg-gradient-to-b from-[#3A1844] to-[#24102C] shadow-[0_0_0_2px_#5A2A18,0_-8px_24px_rgba(0,0,0,0.5)] flex flex-col min-h-0">
+        <div className="flex flex-col overflow-y-auto no-scrollbar min-h-0 rounded-[21px]">{children}</div>
+        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute z-20 top-2 right-2 w-11 h-11">
+          <img src={A('ui/botao-fechar.webp')} alt="" draggable={false} className="w-full h-full" />
+        </button>
+        {corner}
+        {overlay}
+      </div>
+    </div>
+  );
+}
+
+// Botão quadrado de evoluir (canto superior esquerdo), com bolinha quando já dá para evoluir
+function EvolveCorner({ ready, onClick }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={t('station.evolveTitle')} className="absolute z-20 top-2 left-2 w-11 h-11 rounded-xl border-2 border-ouro overflow-hidden shadow-[0_2px_0_#A86A10]">
+      <img src={A('ui/seta-evoluir.webp')} alt="" draggable={false} className="w-full h-full object-cover" />
+      {ready && <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#E11D48] border-2 border-white" />}
+    </button>
+  );
+}
+
+// Caixa de evolução: o que melhora e o que precisa
+function EvolveBox({ station, lvl, onClose }) {
+  const { state, dispatch } = useGame();
+  const st = STATIONS[station];
+  const cur = st.levels[lvl];
+  const next = st.levels[lvl + 1];
+  const allowed = stationLevelAllowed(state, station, lvl + 1);
+  const goldOk = state.gold >= next.cost;
+  const Line = ({ ok, text }) => (
+    <div className="flex items-center gap-2 text-[14px]">
+      <span className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-[11px] font-bold ${ok ? 'bg-verde text-[#04261A]' : 'bg-[#14081A] border border-[#5A2A6A]'}`}>{ok ? '✓' : ''}</span>
+      <span className={ok ? 'text-white' : 'text-[#C9B8F0]'}>{text}</span>
+    </div>
+  );
+  return (
+    <div className="absolute inset-0 z-30 flex items-center justify-center px-4 bg-[#0B0818bb] rounded-[21px]">
+      <div className="w-full rounded-[20px] border-2 border-ouro bg-gradient-to-b from-[#4A2058] to-[#2A1236] p-3.5 flex flex-col gap-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.6)]">
+        <div className="flex items-center justify-between">
+          <span className="text-[17px] font-bold text-ouro">{t('station.evolveTo', { s: st.pt, n: lvl + 1 })}</span>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="w-9 h-9"><img src={A('ui/botao-fechar.webp')} alt="" className="w-full h-full" /></button>
+        </div>
+        <div className="rounded-xl bg-[#1E0F26] px-3 py-2 flex flex-col gap-1 text-[13px] text-[#E9D8FF]">
+          <span>{t('station.evolveQueues', { a: cur.queues, b: next.queues })}</span>
+          <span>{t('station.evolveBatch', { a: cur.batch, b: next.batch })}</span>
+          <span>{t('station.evolveSpeed', { a: Math.round((cur.speed - 1) * 100), b: Math.round((next.speed - 1) * 100) })}</span>
+        </div>
+        <span className="text-[14px] font-bold text-white">{t('station.evolveNeed')}</span>
+        <Line ok={allowed} text={t('station.evolveOficina', { k: keyLabel(next.at) })} />
+        <Line ok={goldOk} text={t('reform.reqGold', { n: next.cost.toLocaleString('pt-BR') })} />
+        <ImgButton
+          src="ui/botao-evoluir.webp"
+          ratio="566/80"
+          textLeft="17%"
+          className="w-full mt-1"
+          textClass="text-[15px] text-[#FBE7B5]"
+          disabled={!allowed || !goldOk}
+          onClick={() => { dispatch({ type: 'BUILD_STATION', station }); onClose(); }}
+        >
+          {t('station.upgrade', { n: lvl + 1, cost: next.cost.toLocaleString('pt-BR') })}
+        </ImgButton>
       </div>
     </div>
   );
@@ -81,6 +139,7 @@ function SectionTitle({ children, right }) {
 export default function StationPanel({ station, onClose }) {
   const { state, dispatch, level } = useGame();
   const now = useNow();
+  const [evolve, setEvolve] = useState(false); // caixa de evoluir aberta
   const st = STATIONS[station];
   const lvl = state.stations[station];
   const cfg = st.levels[lvl];
@@ -118,8 +177,13 @@ export default function StationPanel({ station, onClose }) {
   const freeQueues = cfg.queues - jobs.length;
   const lockedQueues = nextCfg ? Math.max(0, nextCfg.queues - cfg.queues) : 0;
 
+  const canEvolve = !!nextCfg && stationLevelAllowed(state, station, lvl + 1) && state.gold >= nextCfg.cost;
   return (
-    <Frame onClose={onClose}>
+    <Frame
+      onClose={onClose}
+      corner={nextCfg ? <EvolveCorner ready={canEvolve} onClick={() => setEvolve(true)} /> : null}
+      overlay={evolve && nextCfg ? <EvolveBox station={station} lvl={lvl} onClose={() => setEvolve(false)} /> : null}
+    >
       <Hero station={station} lvl={lvl} title={`${st.pt} · ${t('station.level', { n: lvl })}`} subtitle={t('station.info2', { q: cfg.queues, b: cfg.batch })} onClose={onClose} />
 
       <div className="px-3 pt-2 pb-4 flex flex-col gap-3">
@@ -170,25 +234,6 @@ export default function StationPanel({ station, onClose }) {
           {recipes.map((it) => <RecipeRow key={it.id} it={it} station={station} max={cfg.batch} />)}
         </div>
 
-        {/* Evoluir: o que o próximo nível traz fica junto do botão */}
-        {nextCfg && (
-          <p className="text-center text-[13px] text-[#C9B8F0] -mb-1">{t('station.nextLevel', { n: lvl + 1, q: nextCfg.queues, b: nextCfg.batch })}</p>
-        )}
-        {nextCfg && (
-          <ImgButton
-            src="ui/botao-evoluir.webp"
-            ratio="566/80"
-            textLeft="17%"
-            className="w-full"
-            textClass="text-[15px] text-[#FBE7B5]"
-            disabled={state.gold < nextCfg.cost || !stationLevelAllowed(state, station, lvl + 1)}
-            onClick={() => dispatch({ type: 'BUILD_STATION', station })}
-          >
-            {!stationLevelAllowed(state, station, lvl + 1)
-              ? t('station.upgradeLocked', { n: lvl + 1, k: keyLabel(nextCfg.at) })
-              : t('station.upgrade', { n: lvl + 1, cost: nextCfg.cost.toLocaleString('pt-BR') })}
-          </ImgButton>
-        )}
       </div>
     </Frame>
   );

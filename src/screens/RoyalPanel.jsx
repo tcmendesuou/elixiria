@@ -1,7 +1,7 @@
 import React from 'react';
-import Sheet from '../components/Sheet.jsx';
+import ParchmentFrame from '../components/ParchmentFrame.jsx';
+import ArtButton from '../components/ArtButton.jsx';
 import Art from '../components/Art.jsx';
-import Button from '../components/Button.jsx';
 import { useGame } from '../game/GameContext.jsx';
 import useNow, { formatTime } from '../game/useNow.js';
 import { missingFor } from '../game/orders.js';
@@ -39,6 +39,20 @@ export function RoyalBanner({ onOpen }) {
   );
 }
 
+// Item de uma etapa (pergaminho)
+function StepItem({ id, qty, have, done }) {
+  const ok = done || have >= qty;
+  return (
+    <div className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 ${ok ? 'border-[#2E8B57] bg-[#DDF3DF]' : 'border-[#C99A5E] bg-[#FFF3D6]'}`}>
+      <Art src={`items/${id}.png`} label={itemName(ITEM[id])} className="w-9 h-9 text-[8px]" rounded="rounded-lg" />
+      <div className="flex flex-col min-w-0">
+        <span className="text-[13px] font-bold text-[#4A2A0E] truncate">{itemName(ITEM[id])}</span>
+        <span className={`text-[12px] font-semibold ${ok ? 'text-[#1F6B3A]' : 'text-[#9A3A1A]'}`}>{done ? qty : Math.min(have, qty)}/{qty}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function RoyalPanel({ onClose }) {
   const { state, dispatch, level } = useGame();
   const now = useNow();
@@ -46,63 +60,82 @@ export default function RoyalPanel({ onClose }) {
   const r = state.royal;
   if (!cfg) return null;
   const expired = r && now > r.deadline;
+  const reward = t('royal.reward', { g: cfg.gold.toLocaleString('pt-BR'), c: cfg.crystals });
+
+  // Cabeçalho: quem pede e a história
+  const head = (
+    <div className="flex items-center gap-3 pr-10">
+      <Art src={`clients/${cfg.client}.png`} label={cfg.clientName} className="w-[64px] h-[64px] text-[9px] shrink-0" rounded="rounded-2xl" />
+      <div className="flex flex-col min-w-0">
+        <span className="text-[16px] font-black text-[#5A1E6A]">{cfg.clientName}</span>
+        <span className="text-[13px] text-[#6B4220] leading-snug">{cfg.story}</span>
+      </div>
+    </div>
+  );
 
   if (state.royalDone[state.realm]) {
     return (
-      <Sheet title={t('royal.title')} subtitle={cfg.clientName} onClose={onClose}>
-        <p className="text-center text-2xl font-bold text-ouro">{t('royal.doneTitle')}</p>
-        <p className="text-center text-[15px]">{t('royal.doneText', { g: cfg.gold.toLocaleString('pt-BR'), c: cfg.crystals })}</p>
-        <Button onClick={onClose}>{t('common.continue')}</Button>
-      </Sheet>
+      <ParchmentFrame title={t('royal.title')} onClose={onClose}>
+        {head}
+        <p className="text-center text-2xl font-black text-[#7A4A08]">{t('royal.doneTitle')}</p>
+        <p className="text-center text-[15px] text-[#4A2A0E]">{t('royal.doneText', { g: cfg.gold.toLocaleString('pt-BR'), c: cfg.crystals })}</p>
+        <ArtButton kind="dourado" onClick={onClose}>{t('common.continue')}</ArtButton>
+      </ParchmentFrame>
     );
   }
 
-  return (
-    <Sheet title={t('royal.title')} subtitle={`${cfg.clientName} · ${cfg.story}`} onClose={onClose}>
-      <div className="flex flex-col gap-2">
-        {cfg.steps.map((items, i) => {
-          const done = r && i < r.step;
-          const current = r && i === r.step;
-          return (
-            <div key={i} className={`rounded-[14px] p-3 flex flex-col gap-1.5 ${current ? 'bg-fundo2 border border-ouro2' : 'bg-fundo2'} ${!current && !done ? 'opacity-60' : ''}`}>
-              <span className="text-sm font-semibold">{t('royal.step', { n: i + 1 })}{done ? ' · ✓' : ''}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {items.map((it) => {
-                  const have = state.inventory[it.id] || 0;
-                  return (
-                    <span key={it.id} className={`rounded-full px-2.5 py-1 text-[13px] ${done || have >= it.qty ? 'bg-[#0f3b2e] text-[#A7F3D0]' : 'bg-[#3a1f3a] text-[#F9A8D4]'}`}>
-                      {itemName(ITEM[it.id])} {done ? it.qty : Math.min(have, it.qty)}/{it.qty}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-sm text-texto2 text-center">
-        {t('royal.reward', { g: cfg.gold.toLocaleString('pt-BR'), c: cfg.crystals })}
-      </p>
+  // Ainda não aceita: encomenda lacrada (o jogador só descobre o pedido ao abrir)
+  if (!r) {
+    return (
+      <ParchmentFrame title={t('royal.title')} onClose={onClose}>
+        {head}
+        <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#B07A3C] bg-[#FFF3D6]/60 px-3 py-4">
+          <img src="/assets/ui/pagina-grimorio.webp" alt="" draggable={false} className="w-[70px] h-auto" />
+          <span className="text-[17px] font-black text-[#5A1E6A]">{t('royal.sealedTitle')}</span>
+          <span className="text-[13px] text-center text-[#6B4220] leading-snug">{t('royal.sealedText', { n: cfg.steps.length, h: cfg.hours })}</span>
+        </div>
+        <p className="text-center text-[14px] font-bold text-[#7A4A08]">{reward}</p>
+        {level >= cfg.mageLevel
+          ? <ArtButton kind="dourado" onClick={() => dispatch({ type: 'ROYAL_START', now: Date.now() })}>{t('royal.open', { h: cfg.hours })}</ArtButton>
+          : <p className="text-center text-[14px] text-[#6B4220]">{t('royal.lockedLevel', { n: cfg.mageLevel })}</p>}
+      </ParchmentFrame>
+    );
+  }
 
-      {!r && (
-        level >= cfg.mageLevel
-          ? <Button onClick={() => dispatch({ type: 'ROYAL_START', now: Date.now() })}>{t('royal.accept', { h: cfg.hours })}</Button>
-          : <p className="text-center text-texto2">{t('royal.lockedLevel', { n: cfg.mageLevel })}</p>
-      )}
-      {r && !expired && (
+  const items = cfg.steps[r.step];
+  return (
+    <ParchmentFrame title={t('royal.title')} onClose={onClose} scroll>
+      {head}
+      {cfg.steps.map((stepItems, i) => {
+        const done = i < r.step;
+        const current = i === r.step;
+        return (
+          <div key={i} className={`rounded-2xl border-2 px-3 py-2.5 flex flex-col gap-2 ${current ? 'border-ouro bg-[#FFF3D6]' : 'border-[#C99A5E] bg-[#F7E4B8]/70'}`}>
+            <span className="text-[14px] font-bold text-[#4A2A0E]">{t('royal.step', { n: i + 1 })}{done ? ' · ✓' : ''}</span>
+            {current || done ? (
+              <div className="grid grid-cols-2 gap-1.5">
+                {stepItems.map((it) => <StepItem key={it.id} id={it.id} qty={it.qty} have={state.inventory[it.id] || 0} done={done} />)}
+              </div>
+            ) : (
+              <span className="text-[13px] text-[#8A6A3E]">{t('royal.hiddenStep')}</span>
+            )}
+          </div>
+        );
+      })}
+      <p className="text-center text-[14px] font-bold text-[#7A4A08]">{reward}</p>
+      {!expired ? (
         <>
-          <p className="text-center text-sm">{t('royal.timeLeft', { t: formatTime((r.deadline - now) / 1000) })}</p>
-          <Button kind="green" disabled={missingFor({ items: cfg.steps[r.step] }, state.inventory).length > 0} onClick={() => dispatch({ type: 'ROYAL_DELIVER', now: Date.now() })}>
+          <p className="text-center text-[13px] text-[#6B4220]">{t('royal.timeLeft', { t: formatTime((r.deadline - now) / 1000) })}</p>
+          <ArtButton kind="dourado" disabled={missingFor({ items }, state.inventory).length > 0} onClick={() => dispatch({ type: 'ROYAL_DELIVER', now: Date.now() })}>
             {t('royal.deliver', { n: r.step + 1 })}
-          </Button>
+          </ArtButton>
         </>
-      )}
-      {r && expired && (
+      ) : (
         <>
-          <p className="text-center text-sm text-rosa">{t('royal.expiredText')}</p>
-          <Button onClick={() => dispatch({ type: 'ROYAL_RESTART', now: Date.now() })}>{t('royal.restart')}</Button>
+          <p className="text-center text-[14px] text-[#9A1A3A]">{t('royal.expiredText')}</p>
+          <ArtButton kind="dourado" onClick={() => dispatch({ type: 'ROYAL_RESTART', now: Date.now() })}>{t('royal.restart')}</ArtButton>
         </>
       )}
-    </Sheet>
+    </ParchmentFrame>
   );
 }

@@ -142,12 +142,21 @@ export function OrdersListSheet({ onClose, onDeliver, onRefuse }) {
   );
 }
 
-export function RewardSheet({ reward, onCollect }) {
+// Confirmação da venda: mostra o que vai ser entregue. Fechar (X ou fora) volta sem vender.
+export function RewardSheet({ reward, onCollect, onCancel }) {
   return (
-    <OrderFrame title={t('reward.title')} onClose={() => onCollect(false)}>
+    <OrderFrame title={t('reward.title')} onClose={onCancel}>
+      <div className="flex flex-wrap justify-center gap-2">
+        {reward.order.items.map((i) => (
+          <div key={i.id} className="flex items-center gap-1.5 rounded-xl border border-[#C99A5E] bg-[#FFF3D6] pl-1 pr-2.5 py-1">
+            <Art src={`items/${i.id}.png`} label={itemName(ITEM[i.id])} className="w-8 h-8 text-[8px]" rounded="rounded-lg" />
+            <span className="text-[14px] font-bold text-[#4A2A0E]">{i.qty}× {itemName(ITEM[i.id])}</span>
+          </div>
+        ))}
+      </div>
       <div className="flex flex-col items-center gap-1 py-1">
         <div className="flex items-center gap-2">
-          <span className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFE27A] to-[#E9A21B] border-2 border-[#A86A10] anim-pulo" aria-hidden="true" />
+          <img src="/assets/ui/moeda.webp" alt="" aria-hidden="true" className="w-10 h-10 object-contain anim-pulo" />
           <span className="text-[38px] font-black text-[#7A4A08] leading-none">+{reward.gold}</span>
         </div>
         <span className="text-[14px] font-semibold text-[#6B4220]">+{reward.xp} XP · {t('reward.prosperity')}</span>

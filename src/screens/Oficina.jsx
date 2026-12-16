@@ -61,12 +61,12 @@ function stationVisible(id, state) {
 // Assim a estação fica sempre no mesmo lugar da arte, em qualquer tamanho de celular.
 const BG_RATIO = 941 / 1672;
 const SCENES = {
-  '1-1': { caldeirao: [68, 60, 34], estufa: [21, 53, 31], alambique: [44, 53, 22] },
-  '1-2': { caldeirao: [68, 60, 34], estufa: [21, 53, 31], alambique: [44, 53, 22] },
-  '1-3': { caldeirao: [68, 60, 34], estufa: [21, 53, 31], alambique: [44, 53, 22] },
-  '2-1': { caldeirao: [72, 62, 34], estufa: [27, 57, 31], alambique: [50, 57, 22] },
-  '2-2': { caldeirao: [56, 62, 34], estufa: [20, 57, 31], alambique: [83, 58, 22] },
-  '2-3': { caldeirao: [60, 63, 34], estufa: [24, 58, 31], alambique: [84, 59, 22] },
+  '1-1': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
+  '1-2': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
+  '1-3': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
+  '2-1': { caldeirao: [72, 62, 34], estufa: [27, 56, 36], alambique: [50, 57, 22] },
+  '2-2': { caldeirao: [56, 62, 34], estufa: [21, 56, 36], alambique: [83, 58, 22] },
+  '2-3': { caldeirao: [60, 63, 34], estufa: [24, 57, 36], alambique: [84, 59, 22] },
 };
 const sceneKey = (realm, lvl) => (SCENES[`${realm}-${lvl}`] ? `${realm}-${lvl}` : SCENES[`2-${lvl}`] ? `2-${lvl}` : '1-1');
 
@@ -205,7 +205,7 @@ export default function Oficina({ onJournal, onReform }) {
       {panel?.kind === 'station' && <StationPanel station={panel.id} onClose={() => setPanel(null)} />}
       {openOrder && <OrderSheet order={openOrder} onClose={() => setPanel(null)} onDeliver={askDeliver} onRefuse={refuse} />}
       {panel?.kind === 'list' && <OrdersListSheet onClose={() => setPanel(null)} onDeliver={askDeliver} onRefuse={refuse} />}
-      {reward && <RewardSheet reward={reward} onCollect={collect} />}
+      {reward && <RewardSheet reward={reward} onCollect={collect} onCancel={() => setReward(null)} />}
       {panel?.kind === 'royal' && <RoyalPanel onClose={() => setPanel(null)} />}
     </div>
   );

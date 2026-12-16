@@ -1,3 +1,4 @@
+import { levelFromXp } from '../data/levels.js';
 import { ITEMS } from '../data/items.js';
 import { discoverableNow } from '../data/recipes.js';
 import { ECONOMY } from '../data/economy.js';
@@ -58,7 +59,9 @@ export function makeOrder(state, level) {
 // Ouro do pedido: valor dos itens x reino x nível do cliente (Oficina) x misterioso
 export function orderGold(order, ITEM, state) {
   const base = order.items.reduce((s, i) => s + (ITEM[i.id].value || 10) * i.qty, 0);
-  const mult = ECONOMY.realmGoldMultiplier(state.realm) * oficinaCfg(state).mult * (order.mystery ? 1 + ECONOMY.mysteryBonus : 1);
+  // Cada nível do mago acima do 1 soma +6% no valor dos pedidos
+  const mageBonus = 1 + 0.06 * (levelFromXp(state.xp || 0) - 1);
+  const mult = ECONOMY.realmGoldMultiplier(state.realm) * oficinaCfg(state).mult * mageBonus * (order.mystery ? 1 + ECONOMY.mysteryBonus : 1);
   return Math.round(base * mult);
 }
 

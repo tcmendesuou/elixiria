@@ -72,3 +72,7 @@ html, body, #root {
 /* Aprendiz escolhido: moldura dourada pulsando */
 @keyframes selecao { 0%,100% { box-shadow: 0 0 0 4px #FBBF24, 0 0 16px 4px rgba(251,191,36,.75) } 50% { box-shadow: 0 0 0 4px #FDE68A, 0 0 28px 10px rgba(251,191,36,.95) } }
 .anim-selecao { animation: selecao 1.4s ease-in-out infinite; }
+
+/* Rolagem sem barra aparente */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

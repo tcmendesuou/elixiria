@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import ParchmentFrame from '../components/ParchmentFrame.jsx';
 import ArtButton from '../components/ArtButton.jsx';
 import Art from '../components/Art.jsx';
-import { useGame, dailyAvailable, collectionStatus } from '../game/GameContext.jsx';
+import { useGame, dailyAvailable, collectionStatus, journalBadges } from '../game/GameContext.jsx';
 import { DAILY_REWARDS, MISSION_POOL, MISSIONS_FROM_LEVEL, MISSIONS_BONUS, COLLECTIONS } from '../data/retention.js';
 import { ITEM } from '../data/recipes.js';
 import { t, itemName } from '../i18n/index.js';
@@ -189,21 +189,27 @@ const TABS = ['daily', 'missions', 'collections'];
 
 // Diário do mago: presentes diários, missões e coleções
 export default function Diario({ startTab = 'daily', onClose }) {
-  const [tab, setTab] = useState(startTab);
+  const { state, level } = useGame();
+  const badges = journalBadges(state, level);
+  // Abre direto na aba que tem prêmio esperando
+  const [tab, setTab] = useState(() => (badges[startTab] ? startTab : TABS.find((id) => badges[id]) || startTab));
+  const tabs = (
+    <div className="flex gap-1 p-1 rounded-full bg-[#5A3418] border border-[#3A2010] text-[14px] font-bold mr-10 shrink-0">
+      {TABS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => setTab(id)}
+          className={`relative flex-1 rounded-full py-1.5 ${tab === id ? 'bg-gradient-to-b from-[#FFD45C] to-[#F2A81D] text-[#4A2A0E]' : 'text-[#F7E4B8]'}`}
+        >
+          {t(`diario.tab.${id}`)}
+          {badges[id] > 0 && <span className="absolute -top-1 right-1 w-3.5 h-3.5 rounded-full bg-[#E11D48] border-2 border-[#F7E4B8]" />}
+        </button>
+      ))}
+    </div>
+  );
   return (
-    <ParchmentFrame title={t('diario.title')} onClose={onClose} scroll>
-      <div className="flex gap-1 p-1 rounded-full bg-[#5A3418] border border-[#3A2010] text-[14px] font-bold mr-10">
-        {TABS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className={`flex-1 rounded-full py-1.5 ${tab === id ? 'bg-gradient-to-b from-[#FFD45C] to-[#F2A81D] text-[#4A2A0E]' : 'text-[#F7E4B8]'}`}
-          >
-            {t(`diario.tab.${id}`)}
-          </button>
-        ))}
-      </div>
+    <ParchmentFrame title={t('diario.title')} onClose={onClose} header={tabs} height="min(72vh, 620px)">
       {tab === 'daily' && <Daily />}
       {tab === 'missions' && <Missoes />}
       {tab === 'collections' && <Colecoes />}

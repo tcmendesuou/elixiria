@@ -24,16 +24,16 @@ export const DAILY_REWARDS = [
 // 3 por dia, sorteadas no começo do dia. Liberam no nível 6 do mago.
 export const MISSIONS_FROM_LEVEL = 6;
 export const MISSIONS_PER_DAY = 3;
-export const MISSIONS_BONUS = { crystals: 5 }; // completar as 3
+export const MISSIONS_BONUS = { crystals: 10 }; // completar as 3
 
 // type = o que conta progresso; target(level) = quanto precisa; reward = prêmio
 export const MISSION_POOL = [
-  { id: 'deliver', type: 'deliver', target: (lv) => (lv < 10 ? 5 : 8), reward: { gold: 120 } },
-  { id: 'produce', type: 'produce', target: (lv) => (lv < 10 ? 15 : 30), reward: { gold: 100 } },
-  { id: 'gold', type: 'gold', target: (lv) => (lv < 10 ? 400 : 1200), reward: { gold: 80, hints: 1 } },
-  { id: 'sector', type: 'sector', target: () => 2, reward: { gold: 100 } },
-  { id: 'play', type: 'play', target: () => 3, reward: { crystals: 3 } },
-  { id: 'discover', type: 'discover', target: () => 1, reward: { gold: 80 } },
+  { id: 'deliver', type: 'deliver', target: (lv) => (lv < 10 ? 5 : 8), reward: { gold: 400 } },
+  { id: 'produce', type: 'produce', target: (lv) => (lv < 10 ? 15 : 30), reward: { gold: 300 } },
+  { id: 'gold', type: 'gold', target: (lv) => (lv < 10 ? 400 : 1200), reward: { gold: 300, hints: 1 } },
+  { id: 'sector', type: 'sector', target: () => 2, reward: { gold: 350 } },
+  { id: 'play', type: 'play', target: () => 3, reward: { crystals: 6 } },
+  { id: 'discover', type: 'discover', target: () => 1, reward: { gold: 300 } },
 ];
 
 // ---------- Coleções ----------

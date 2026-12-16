@@ -18,7 +18,7 @@ export function goalText(goal) {
 }
 
 // Pontos da trilha na arte do mapa (em % da imagem), do setor 1 (embaixo) para cima.
-// 5 setores por pedaço de mapa, bem espaçados; o mapa se repete espelhado para caber os 15 setores.
+// 5 setores por pedaço de mapa, bem espaçados; o mapa se repete (espelhado) quantas vezes precisar para caber todos os setores.
 const PATH_1 = [
   { x: 45, y: 91 },
   { x: 28, y: 77 },

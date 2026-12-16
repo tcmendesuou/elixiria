@@ -47,32 +47,64 @@ const BASE_SECTORS = [
   {"realm": 3, "sector": 15, "goal": {"type": "blocks", "target": 27, "chest": true}, "moves": 30, "obstacle": "Gelo", "drops": ["cristal", "po_estelar", "perola", "gelo", "frasco"], "chestReward": true, "page": "pocao_invis", "freeLife": false, "royal": true}
 ];
 
-// Dificuldade por reino (planilha, aba Reinos): a meta sobe e as jogadas descem a cada setor.
-// Setores 5, 10 e 15 têm 1 jogada a menos. Metas de "coletar" usam 70% (é uma cor só).
+// Floresta longa: 50 setores por reino. Os 15 setores da tabela servem de molde (tipo de meta,
+// baús, páginas na ordem); o resto é gerado aqui.
+export const SECTORS_PER_REALM = 50;
+
+// Dificuldade por reino (planilha, aba Reinos): a meta sobe e as jogadas descem ao longo dos 50 setores.
+// Setores múltiplos de 5 têm 1 jogada a menos. Metas de "coletar" usam 70% (é uma cor só).
 export const DIFFICULTY = {
-  1: { goal: [15, 40], moves: [22, 18], colors: 5, layers: [1, 2] },
-  2: { goal: [25, 55], moves: [20, 16], colors: 6, layers: [2, 3] },
-  3: { goal: [35, 65], moves: [18, 15], colors: 6, layers: [3, 3] },
+  1: { goal: [15, 45], moves: [22, 18], colors: 5, layers: [1, 2] },
+  2: { goal: [25, 60], moves: [20, 16], colors: 6, layers: [2, 3] },
+  3: { goal: [35, 70], moves: [18, 15], colors: 6, layers: [3, 3] },
 };
 const COLLECT_FACTOR = 0.7;
-const lerp = ([a, b], sector) => a + ((sector - 1) * (b - a)) / 14;
+const N = SECTORS_PER_REALM;
+const lerp = ([a, b], sector) => a + ((sector - 1) * (b - a)) / (N - 1);
 
-// Silvestres espalhados: o 1º cai desde o setor 1, o 2º a partir do 4 e o 3º a partir do 7
+// Silvestres espalhados: o 1º cai desde o setor 1, o 2º a partir do 8 e o 3º a partir do 16
 const WILD = { 1: ['semente', 'orvalho', 'penugem'], 2: ['cogumelo', 'flor_lunar', 'raiz'], 3: ['cristal', 'po_estelar', 'perola'] };
-const wildFrom = (id, realm) => [1, 4, 7][WILD[realm].indexOf(id)] || 1;
+const WILD_FROM = [1, 8, 16];
 
-export const SECTORS = BASE_SECTORS.map((s) => {
-  const d = DIFFICULTY[s.realm];
-  const target = Math.round(lerp(d.goal, s.sector) * (s.goal.type === 'collect' ? COLLECT_FACTOR : 1));
-  return {
-    ...s,
-    goal: { ...s.goal, target },
-    moves: Math.round(lerp(d.moves, s.sector)) - (s.sector % 5 === 0 ? 1 : 0),
-    drops: s.drops.filter((id) => !WILD[s.realm].includes(id) || s.sector >= wildFrom(id, s.realm)),
-    freeLife: false, // toda partida custa 1 vida
-    colors: d.colors,
-    layers: d.layers,
-  };
-});
+// Receitas que dá para descobrir no Lab sem página (as outras vêm das páginas da floresta)
+export const FREE_RECIPES = new Set(['lama', 'vapor', 'lava', 'poeira', 'brisa', 'energia', 'broto', 'planta', 'veneno', 'pocao_mana', 'elixir_vital', 'bola_cristal', 'elixir_lunar']);
+
+function buildRealm(realm) {
+  const base = BASE_SECTORS.filter((s) => s.realm === realm);
+  const pages = base.map((s) => s.page).filter((id) => id && !FREE_RECIPES.has(id)); // só receitas que precisam de página
+  const obstacles = [...new Set(base.map((s) => s.obstacle))];
+  const d = DIFFICULTY[realm];
+  // Páginas do Grimório espalhadas pelos 50 setores (a 1ª no setor 1, a última perto do fim)
+  const pageAt = {};
+  pages.forEach((id, k) => { pageAt[Math.round(1 + (k * (N - 4)) / Math.max(1, pages.length - 1))] = id; });
+  const learnedBy = (sector) => Object.entries(pageAt).filter(([sec]) => Number(sec) <= sector - 3).map(([, id]) => id);
+  const out = [];
+  for (let sector = 1; sector <= N; sector++) {
+    const mold = base[(sector - 1) % base.length];
+    const type = mold.goal.type;
+    const target = Math.round(lerp(d.goal, sector) * (type === 'collect' ? COLLECT_FACTOR : 1));
+    // O que cai nos blocos: silvestres liberados + 2 itens de receitas já aprendidas (a floresta ajuda a produção)
+    const wild = WILD[realm].filter((_, i) => sector >= WILD_FROM[i]);
+    const learned = learnedBy(sector);
+    const extras = learned.length ? [...new Set([learned[sector % learned.length], learned[(sector * 7 + 3) % learned.length]])] : [];
+    out.push({
+      realm,
+      sector,
+      goal: { type, target, chest: sector % 5 === 0 },
+      moves: Math.round(lerp(d.moves, sector)) - (sector % 5 === 0 ? 1 : 0),
+      obstacle: obstacles[(sector - 1) % obstacles.length],
+      drops: [...wild, ...extras],
+      chestReward: mold.chestReward || sector % 5 === 0,
+      page: pageAt[sector] || null,
+      freeLife: false, // toda partida custa 1 vida
+      royal: sector % 10 === 0,
+      colors: d.colors,
+      layers: d.layers,
+    });
+  }
+  return out;
+}
+
+export const SECTORS = [1, 2, 3].flatMap(buildRealm);
 
 export const sectorsOf = (realm) => SECTORS.filter((s) => s.realm === realm);

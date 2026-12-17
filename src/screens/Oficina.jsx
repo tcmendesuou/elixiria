@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Art from '../components/Art.jsx';
 import { useGame, deliverGold, feverActive, journalBadge, stationLevelAllowed } from '../game/GameContext.jsx';
 import useNow, { formatTime } from '../game/useNow.js';
@@ -66,10 +66,84 @@ const SCENES = {
   '1-1': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
   '1-2': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
   '1-3': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
-  '2-1': { caldeirao: [72, 62, 34], estufa: [27, 56, 36], alambique: [50, 57, 22] },
+  '2-1': { caldeirao: [74, 72, 34], estufa: [26, 72, 36], alambique: [50, 65, 27] },
   '2-2': { caldeirao: [56, 62, 34], estufa: [21, 56, 36], alambique: [83, 58, 22] },
   '2-3': { caldeirao: [60, 63, 34], estufa: [24, 57, 36], alambique: [84, 59, 22] },
 };
+// ---------- Modo de ajuste das estações (só no npm run dev) ----------
+// Arraste a bolinha de cada estação até o chão, ajuste a largura e toque em Copiar.
+// O texto copiado é a linha que vai no SCENES acima.
+const EDIT_ON = import.meta.env.DEV;
+const EDIT_KEY = 'elixiria_scene_edit';
+const loadEdits = () => { try { return JSON.parse(localStorage.getItem(EDIT_KEY)) || {}; } catch { return {}; } };
+const saveEdits = (e) => { try { localStorage.setItem(EDIT_KEY, JSON.stringify(e)); } catch { /* sem storage */ } };
+const r1 = (n) => Math.round(n * 10) / 10;
+const sceneLine = (key, sp) => `'${key}': { ${Object.keys(sp).map((id) => `${id}: [${sp[id].map(r1).join(', ')}]`).join(', ')} },`;
+
+function SceneEditor({ sceneKey: key, spots, sel, setSel, onChange, onReset, onClose }) {
+  const [copied, setCopied] = useState(false);
+  const line = sceneLine(key, spots);
+  const copy = () => {
+    const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1500); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(line).then(done, () => {});
+    else { const ta = document.getElementById('scene-line'); ta?.select(); try { document.execCommand('copy'); done(); } catch { /* copie à mão */ } }
+  };
+  const w = spots[sel]?.[2] ?? 0;
+  const setW = (d) => onChange(sel, [spots[sel][0], spots[sel][1], Math.max(8, Math.min(70, w + d))]);
+  return (
+    <div className="absolute left-2 right-2 top-1 z-40 rounded-xl border-2 border-ouro bg-[#1A0F2Ef2] p-2 flex flex-col gap-1.5 text-[12px] text-white shadow-lg">
+      <div className="flex items-center gap-1.5">
+        <b className="text-ouro">📐 Ajustar cena {key}</b>
+        <div className="flex-grow" />
+        <button type="button" onClick={onReset} className="rounded bg-[#5B2A86] px-2 py-0.5">Restaurar</button>
+        <button type="button" onClick={onClose} className="rounded bg-[#5B2A86] px-2 py-0.5">Fechar</button>
+      </div>
+      <div className="flex items-center gap-1.5">
+        {Object.keys(spots).map((id) => (
+          <button key={id} type="button" onClick={() => setSel(id)} className={`rounded px-2 py-0.5 ${sel === id ? 'bg-ouro text-[#4A1E5A] font-bold' : 'bg-[#3A2050]'}`}>{STATIONS[id].pt}</button>
+        ))}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <span>Tamanho: <b>{r1(w)}</b></span>
+        <button type="button" onClick={() => setW(-1)} className="w-7 rounded bg-[#3A2050] font-bold">−</button>
+        <button type="button" onClick={() => setW(1)} className="w-7 rounded bg-[#3A2050] font-bold">+</button>
+        <span className="text-[#C9B8F0]">x {r1(spots[sel]?.[0] ?? 0)} · y {r1(spots[sel]?.[1] ?? 0)}</span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <textarea id="scene-line" readOnly value={line} rows={2} className="flex-grow rounded bg-black/40 p-1 text-[10px] font-mono resize-none" />
+        <button type="button" onClick={copy} className="rounded bg-verde text-[#04261A] font-bold px-2 py-1">{copied ? 'Copiado!' : 'Copiar'}</button>
+      </div>
+    </div>
+  );
+}
+
+// Bolinha arrastável no ponto do chão de cada estação
+function EditHandle({ id, p, selected, sceneRef, onSelect, onMove }) {
+  const drag = (e) => {
+    e.preventDefault();
+    onSelect(id);
+    const move = (ev) => {
+      const r = sceneRef.current.getBoundingClientRect();
+      onMove(id, [((ev.clientX - r.left) / r.width) * 100, ((ev.clientY - r.top) / r.height) * 100, p[2]]);
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <>
+      <div className={`absolute border-2 border-dashed pointer-events-none ${selected ? 'border-ouro' : 'border-white/50'}`} style={{ left: `${p[0] - p[2] / 2}%`, width: `${p[2]}%`, bottom: `${100 - p[1]}%`, aspectRatio: '1 / 0.94' }} />
+      <button
+        type="button"
+        onPointerDown={drag}
+        className={`absolute z-30 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full border-[3px] pointer-events-auto touch-none ${selected ? 'bg-ouro border-white' : 'bg-[#E11D48] border-white'}`}
+        style={{ left: `${p[0]}%`, top: `${p[1]}%` }}
+        aria-label={`Mover ${STATIONS[id].pt}`}
+      />
+    </>
+  );
+}
+
 const sceneKey = (realm, lvl) => (SCENES[`${realm}-${lvl}`] ? `${realm}-${lvl}` : SCENES[`2-${lvl}`] ? `2-${lvl}` : '1-1');
 
 export default function Oficina({ onJournal, onReform, onWardrobe }) {
@@ -106,13 +180,23 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
   // Cada reino tem sua oficina, que fica mais bonita a cada reforma (3 níveis)
   const lvlOf = oficinaLevel(state);
   const key = sceneKey(state.realm, lvlOf);
-  const spots = SCENES[key];
+  // Modo de ajuste (só no npm run dev)
+  const sceneRef = useRef(null);
+  const [editing, setEditing] = useState(false);
+  const [edits, setEdits] = useState(() => (EDIT_ON ? loadEdits() : {}));
+  const [editSel, setEditSel] = useState('caldeirao');
+  const spots = (EDIT_ON && edits[key]) || SCENES[key];
+  const changeSpot = (id, v) => {
+    const next = { ...edits, [key]: { ...spots, [id]: v } };
+    setEdits(next); saveEdits(next);
+  };
+  const resetScene = () => { const next = { ...edits }; delete next[key]; setEdits(next); saveEdits(next); };
 
   return (
     <div className="relative flex flex-col flex-grow px-3.5 pt-1 min-h-0">
       {/* Cena: a imagem cobre a tela (corta as sobras pelo centro) e as estações vivem DENTRO dela */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ containerType: 'size' }}>
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: `max(100cqw, calc(100cqh * ${BG_RATIO}))`, aspectRatio: `${BG_RATIO}` }}>
+        <div ref={sceneRef} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: `max(100cqw, calc(100cqh * ${BG_RATIO}))`, aspectRatio: `${BG_RATIO}` }}>
           <img
             src={`/assets/scenes/oficina-${key}.webp`}
             onError={(e) => { if (!e.currentTarget.src.endsWith('oficina-1-1.webp')) e.currentTarget.src = '/assets/scenes/oficina-1-1.webp'; }}
@@ -122,12 +206,23 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0B081866] via-transparent to-[#0B081844]" />
           {/* Estações no chão da oficina */}
-          {Object.keys(spots).filter((id) => stationVisible(id, state)).map((id) => (
-            <Station key={id} id={id} w={spots[id][2]} style={{ left: `${spots[id][0] - spots[id][2] / 2}%`, top: `${spots[id][1]}%` }} onOpen={(sid) => setPanel({ kind: 'station', id: sid })} />
+          <div className={editing ? '[&_*]:!pointer-events-none' : ''}>
+            {Object.keys(spots).filter((id) => editing || stationVisible(id, state)).map((id) => (
+              <Station key={id} id={id} w={spots[id][2]} style={{ left: `${spots[id][0] - spots[id][2] / 2}%`, top: `${spots[id][1]}%` }} onOpen={(sid) => setPanel({ kind: 'station', id: sid })} />
+            ))}
+          </div>
+          {editing && Object.keys(spots).map((id) => (
+            <EditHandle key={id} id={id} p={spots[id]} selected={editSel === id} sceneRef={sceneRef} onSelect={setEditSel} onMove={changeSpot} />
           ))}
         </div>
       </div>
 
+      {EDIT_ON && !editing && (
+        <button type="button" onClick={() => setEditing(true)} className="absolute z-30 left-2 top-[46%] w-9 h-9 rounded-full bg-[#1A0F2Ee6] border-2 border-ouro text-[16px]" aria-label="Ajustar estações">📐</button>
+      )}
+      {editing && (
+        <SceneEditor sceneKey={key} spots={spots} sel={editSel} setSel={setEditSel} onChange={changeSpot} onReset={resetScene} onClose={() => setEditing(false)} />
+      )}
       <div className="relative z-10 flex items-start gap-2">
         {/* Reino atual (número e nome) */}
         <span className="text-sm font-semibold text-[#F3E6FF] bg-[#0B0818aa] rounded-full px-3 py-1.5 truncate">{t('oficina.realm', { n: state.realm, name: REALMS.find((r) => r.id === state.realm)?.pt || '' })}</span>

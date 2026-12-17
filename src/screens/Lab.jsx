@@ -164,17 +164,8 @@ export default function Lab() {
         </span>
       </div>
 
-      {/* Mesa de mistura, com o Oráculo flutuando no canto */}
+      {/* Mesa de mistura */}
       <div className="relative flex items-center justify-center gap-1.5 pt-2 px-3">
-        <button
-          type="button"
-          onClick={oracle}
-          aria-label={t('lab.oracle')}
-          className="absolute z-10 right-2.5 -bottom-[50px] w-[46px] h-[46px] rounded-full border-[3px] border-ouro bg-gradient-to-b from-[#6A2A8A] to-[#3A1050] shadow-[0_0_12px_rgba(251,191,36,0.55)] flex items-center justify-center"
-        >
-          <img src="/assets/items/bola_cristal.webp" alt="" draggable={false} className="w-[34px] h-[34px] object-contain" />
-          {state.hints > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-ouro text-[#4A1E5A] text-[11px] font-black flex items-center justify-center border-2 border-[#3A1050]">{state.hints}</span>}
-        </button>
         <SlotBox id={a} onClear={() => setA(null)} />
         <span className="text-3xl font-black text-ouro drop-shadow-[0_2px_0_#7A4A10]">+</span>
         <SlotBox id={b} onClear={() => setB(null)} />
@@ -198,13 +189,17 @@ export default function Lab() {
           )}
         </div>
       </div>
-      <p className={`relative text-center text-sm min-h-[20px] px-14 pt-3.5 pb-0.5 truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${result?.kind === 'new' ? 'text-ouro font-semibold' : 'text-[#E4DEFF]'}`}>
-        {result ? (result.kind === 'new' ? itemName(resultItem) : `${result.text}${resultItem ? ' ' + itemName(resultItem) : ''}`) : ''}
-      </p>
+      {/* Mensagem do teste: altura fixa, então nada embaixo pula quando o texto aparece */}
+      <div className="relative h-[28px] mt-1.5 px-3 flex items-center justify-center">
+        <span className={`truncate text-center text-sm leading-[1.3] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${result?.kind === 'new' ? 'text-ouro font-semibold' : 'text-[#E4DEFF]'}`}>
+          {result ? (result.kind === 'new' ? itemName(resultItem) : `${result.text}${resultItem ? ' ' + itemName(resultItem) : ''}`) : ''}
+        </span>
+      </div>
 
 
-      {/* Sozinho: caixa fixa (não empurra o estoque). Fica ativa com 1 item só na mesa (ex.: Semente na Estufa vira Broto) */}
-      <div className={`relative ml-3 mr-[62px] mt-1 rounded-[14px] border-2 border-[#C98A3A] bg-gradient-to-b from-[#4A2458f2] to-[#2A1236f2] px-2.5 py-1.5 flex items-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.5)] ${a && !b ? '' : 'opacity-55'}`}>
+      {/* Sozinho (ativa com 1 item só na mesa, ex.: Semente na Estufa vira Broto) + Oráculo na mesma linha */}
+      <div className="relative mx-3 flex items-center gap-2.5">
+      <div className={`relative flex-grow min-w-0 rounded-[14px] border-2 border-[#C98A3A] bg-gradient-to-b from-[#4A2458f2] to-[#2A1236f2] px-2.5 py-1.5 flex items-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.5)] ${a && !b ? '' : 'opacity-55'}`}>
         <span className="text-[14px] font-bold text-ouro shrink-0">{t('lab.aloneTitle')}</span>
         <div className="flex gap-1.5 flex-grow">
           {['caldeirao', 'estufa', 'alambique'].filter((s2) => built.includes(s2)).map((s2) => (
@@ -220,6 +215,16 @@ export default function Lab() {
             </button>
           ))}
         </div>
+      </div>
+        <button
+          type="button"
+          onClick={oracle}
+          aria-label={t('lab.oracle')}
+          className="relative shrink-0 w-[46px] h-[46px] rounded-full border-[3px] border-ouro bg-gradient-to-b from-[#6A2A8A] to-[#3A1050] shadow-[0_0_12px_rgba(251,191,36,0.55)] flex items-center justify-center"
+        >
+          <img src="/assets/items/bola_cristal.webp" alt="" draggable={false} className="w-[34px] h-[34px] object-contain" />
+          {state.hints > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-ouro text-[#4A1E5A] text-[11px] font-black flex items-center justify-center border-2 border-[#3A1050]">{state.hints}</span>}
+        </button>
       </div>
 
       {/* Estoque / Grimório no pergaminho */}

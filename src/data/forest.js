@@ -54,9 +54,9 @@ export const SECTORS_PER_REALM = 50;
 // Dificuldade por reino (planilha, aba Reinos): a meta sobe e as jogadas descem ao longo dos 50 setores.
 // Setores múltiplos de 5 têm 1 jogada a menos. Metas de "coletar" usam 70% (é uma cor só).
 export const DIFFICULTY = {
-  1: { goal: [15, 45], moves: [22, 18], colors: 5, layers: [1, 2] },
-  2: { goal: [25, 60], moves: [20, 16], colors: 6, layers: [2, 3] },
-  3: { goal: [35, 70], moves: [18, 15], colors: 6, layers: [3, 3] },
+  1: { goal: [15, 45], moves: [28, 24], colors: 5, layers: [1, 2] },
+  2: { goal: [25, 60], moves: [26, 22], colors: 6, layers: [2, 3] },
+  3: { goal: [35, 70], moves: [24, 20], colors: 6, layers: [3, 3] },
 };
 const COLLECT_FACTOR = 0.7;
 const N = SECTORS_PER_REALM;

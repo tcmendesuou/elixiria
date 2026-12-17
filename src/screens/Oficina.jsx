@@ -80,7 +80,7 @@ const saveEdits = (e) => { try { localStorage.setItem(EDIT_KEY, JSON.stringify(e
 const r1 = (n) => Math.round(n * 10) / 10;
 const sceneLine = (key, sp) => `'${key}': { ${Object.keys(sp).map((id) => `${id}: [${sp[id].map(r1).join(', ')}]`).join(', ')} },`;
 
-function SceneEditor({ sceneKey: key, spots, sel, setSel, onChange, onReset, onClose }) {
+function SceneEditor({ sceneKey: key, setScene, spots, sel, setSel, onChange, onReset, onClose }) {
   const [copied, setCopied] = useState(false);
   const line = sceneLine(key, spots);
   const copy = () => {
@@ -97,6 +97,13 @@ function SceneEditor({ sceneKey: key, spots, sel, setSel, onChange, onReset, onC
         <div className="flex-grow" />
         <button type="button" onClick={onReset} className="rounded bg-[#5B2A86] px-2 py-0.5">Restaurar</button>
         <button type="button" onClick={onClose} className="rounded bg-[#5B2A86] px-2 py-0.5">Fechar</button>
+      </div>
+      {/* Trocar de oficina sem precisar jogar até ela */}
+      <div className="flex items-center gap-1 flex-wrap">
+        <span className="text-[#C9B8F0]">Cena:</span>
+        {Object.keys(SCENES).map((k) => (
+          <button key={k} type="button" onClick={() => setScene(k)} className={`rounded px-1.5 py-0.5 ${k === key ? 'bg-ouro text-[#4A1E5A] font-bold' : 'bg-[#3A2050]'}`}>{k}</button>
+        ))}
       </div>
       <div className="flex items-center gap-1.5">
         {Object.keys(spots).map((id) => (
@@ -179,10 +186,11 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
   const reformReady = !!reformStatus(state, level)?.ready;
   // Cada reino tem sua oficina, que fica mais bonita a cada reforma (3 níveis)
   const lvlOf = oficinaLevel(state);
-  const key = sceneKey(state.realm, lvlOf);
+  const [editScene, setEditScene] = useState(null); // cena escolhida no modo de ajuste
+  const [editing, setEditing] = useState(false);
+  const key = (editing && editScene) || sceneKey(state.realm, lvlOf);
   // Modo de ajuste (só no npm run dev)
   const sceneRef = useRef(null);
-  const [editing, setEditing] = useState(false);
   const [edits, setEdits] = useState(() => (EDIT_ON ? loadEdits() : {}));
   const [editSel, setEditSel] = useState('caldeirao');
   const spots = (EDIT_ON && edits[key]) || SCENES[key];
@@ -221,7 +229,7 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
         <button type="button" onClick={() => setEditing(true)} className="absolute z-30 left-2 top-[46%] w-9 h-9 rounded-full bg-[#1A0F2Ee6] border-2 border-ouro text-[16px]" aria-label="Ajustar estações">📐</button>
       )}
       {editing && (
-        <SceneEditor sceneKey={key} spots={spots} sel={editSel} setSel={setEditSel} onChange={changeSpot} onReset={resetScene} onClose={() => setEditing(false)} />
+        <SceneEditor sceneKey={key} setScene={setEditScene} spots={spots} sel={editSel} setSel={setEditSel} onChange={changeSpot} onReset={resetScene} onClose={() => { setEditing(false); setEditScene(null); }} />
       )}
       <div className="relative z-10 flex items-start gap-2">
         {/* Reino atual (número e nome) */}

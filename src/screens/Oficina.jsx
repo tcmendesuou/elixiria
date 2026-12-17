@@ -203,9 +203,8 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
   return (
     <div className="relative flex flex-col flex-grow px-3.5 pt-1 min-h-0">
       {/* Cena: a imagem cobre a tela (corta as sobras pelo centro) e as estações vivem DENTRO dela */}
-      {/* No modo de ajuste a cena fica por cima do balcão, para dar pra arrastar as estações que ficam lá embaixo */}
-      <div className={`absolute inset-0 overflow-hidden pointer-events-none ${editing ? 'z-20' : ''}`} style={{ containerType: 'size' }}>
-        <div ref={sceneRef} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: `max(100cqw, calc(100cqh * ${BG_RATIO}))`, aspectRatio: `${BG_RATIO}` }}>
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ containerType: 'size' }}>
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: `max(100cqw, calc(100cqh * ${BG_RATIO}))`, aspectRatio: `${BG_RATIO}` }}>
           <img
             src={`/assets/scenes/oficina-${key}.webp`}
             onError={(e) => { if (!e.currentTarget.src.endsWith('oficina-1-1.webp')) e.currentTarget.src = '/assets/scenes/oficina-1-1.webp'; }}
@@ -220,11 +219,19 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
               <Station key={id} id={id} w={spots[id][2]} style={{ left: `${spots[id][0] - spots[id][2] / 2}%`, top: `${spots[id][1]}%` }} onOpen={(sid) => setPanel({ kind: 'station', id: sid })} />
             ))}
           </div>
-          {editing && Object.keys(spots).map((id) => (
-            <EditHandle key={id} id={id} p={spots[id]} selected={editSel === id} sceneRef={sceneRef} onSelect={setEditSel} onMove={changeSpot} />
-          ))}
         </div>
       </div>
+      {/* Modo de ajuste: camada própria, por cima do balcão, mascote e aprendiz.
+          As estações continuam atrás deles (igual ao jogo); só as bolinhas e o contorno ficam na frente. */}
+      {editing && (
+        <div className="absolute inset-0 z-[25] overflow-hidden pointer-events-none" style={{ containerType: 'size' }}>
+          <div ref={sceneRef} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: `max(100cqw, calc(100cqh * ${BG_RATIO}))`, aspectRatio: `${BG_RATIO}` }}>
+            {Object.keys(spots).map((id) => (
+              <EditHandle key={id} id={id} p={spots[id]} selected={editSel === id} sceneRef={sceneRef} onSelect={setEditSel} onMove={changeSpot} />
+            ))}
+          </div>
+        </div>
+      )}
 
       {EDIT_ON && !editing && (
         <button type="button" onClick={() => setEditing(true)} className="absolute z-30 left-2 top-[46%] w-9 h-9 rounded-full bg-[#1A0F2Ee6] border-2 border-ouro text-[16px]" aria-label="Ajustar estações">📐</button>

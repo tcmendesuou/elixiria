@@ -63,7 +63,7 @@ function stationVisible(id, state) {
 // Assim a estação fica sempre no mesmo lugar da arte, em qualquer tamanho de celular.
 const BG_RATIO = 941 / 1672;
 const SCENES = {
-  '1-1': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
+  '1-1': { caldeirao: [69.3, 59.3, 34], estufa: [37.7, 79.7, 41], alambique: [29.2, 54.4, 41] },
   '1-2': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
   '1-3': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
   '2-1': { caldeirao: [74, 72, 34], estufa: [26, 72, 36], alambique: [50, 65, 27] },

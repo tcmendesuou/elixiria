@@ -11,6 +11,7 @@ import { OrderSheet, OrdersListSheet, RewardSheet, itemLabel } from './OrderPane
 import RoyalPanel, { RoyalBanner } from './RoyalPanel.jsx';
 import { oficinaLevel, keyLabel, reformStatus } from '../data/oficina.js';
 import { WARDROBE_FROM_REALM } from '../data/wardrobe.js';
+import { REALMS } from '../data/realms.js';
 import { t, itemName } from '../i18n/index.js';
 
 function Station({ id, w, onOpen, style }) {
@@ -33,7 +34,7 @@ function Station({ id, w, onOpen, style }) {
   // O ponto (left/top) é onde a estação encosta no chão; a arte fica em cima e os textos embaixo
   return (
     <div className="absolute pointer-events-none" style={{ width: `${w}%`, ...style }}>
-      <button type="button" onClick={() => onOpen(id)} aria-label={st.pt} className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-full pointer-events-auto ${lvl === 0 ? 'opacity-70' : ''}`} style={{ aspectRatio: '1 / 0.94' }}>
+      <button type="button" onClick={() => onOpen(id)} aria-label={st.pt} className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-full pointer-events-auto ${lvl === 0 ? 'opacity-40' : ''}`} style={{ aspectRatio: '1 / 0.94' }}>
         {anim ? (
           <img src={`/assets/${anim}`} alt={st.pt} draggable={false} className="absolute inset-0 w-full h-full object-contain object-bottom drop-shadow-[0_10px_8px_rgba(0,0,0,0.55)]" />
         ) : (
@@ -128,7 +129,8 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
       </div>
 
       <div className="relative z-10 flex items-start gap-2">
-        <span className="text-sm font-semibold text-[#F3E6FF] bg-[#0B0818aa] rounded-full px-3 py-1.5 truncate">{state.profile.mageName || t('mage.default')}</span>
+        {/* Reino atual (número e nome) */}
+        <span className="text-sm font-semibold text-[#F3E6FF] bg-[#0B0818aa] rounded-full px-3 py-1.5 truncate">{t('oficina.realm', { n: state.realm, name: REALMS.find((r) => r.id === state.realm)?.pt || '' })}</span>
         <div className="flex-grow" />
         {fever && (
           <span className="text-sm font-bold text-white bg-gradient-to-r from-[#FF8A3D] to-[#C2410C] rounded-full px-3 py-1.5 shrink-0">
@@ -207,6 +209,8 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
           draggable={false}
           className="absolute left-[-6px] bottom-[-60px] h-[220px] w-auto object-contain pointer-events-none z-[5]"
         />
+        {/* Nome do mago, embaixo do personagem */}
+        <span className="absolute z-[6] left-[6px] bottom-[6px] max-w-[120px] truncate text-sm font-bold text-[#F3E6FF] bg-[#0B0818cc] border border-[#D69A3A] rounded-full px-3 py-0.5 pointer-events-none">{state.profile.mageName || t('mage.default')}</span>
       </div>
 
       {panel?.kind === 'station' && <StationPanel station={panel.id} onClose={() => setPanel(null)} />}

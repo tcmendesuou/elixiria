@@ -53,7 +53,7 @@ function SectorMarker({ s, stars, state: st, selected, onTap, refEl }) {
       <span className={`relative block ${st === 'atual' ? 'w-[74px]' : 'w-[62px]'}`}>
         <img src={`/assets/forest/setor-${st}.webp`} alt="" draggable={false} className="w-full h-auto drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]" />
         <span
-          className={`absolute left-0 right-0 text-center font-black leading-none ${st === 'atual' ? 'top-[25%] text-[30px] text-[#4A1E5A]' : 'top-[19%] text-[26px] text-white'}`}
+          className={`absolute left-0 right-0 text-center font-black leading-none ${st === 'atual' ? 'top-[25%] text-[30px] text-[#4A1E5A]' : 'top-[16%] translate-x-[3px] text-[26px] text-white'}`}
           style={{ textShadow: st === 'atual' ? '0 2px 0 rgba(0,0,0,0.25)' : OUTLINE('#2A123A', 1.5) + ', 0 3px 0 rgba(0,0,0,0.35)' }}
         >
           {s.sector}

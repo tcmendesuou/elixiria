@@ -3,11 +3,14 @@ import {
   onAuthStateChanged,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithCredential,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
 } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { auth } from './firebase.js';
 
 // Login do jogador (Google ou e-mail). Convidado = sem usuário.
@@ -29,7 +32,14 @@ export function AuthProvider({ children }) {
 
 export const useAuth = () => useContext(AuthContext);
 
-export function loginGoogle() {
+export async function loginGoogle() {
+  // No APK: login nativo do Android (a janela popup fica branca dentro do app)
+  if (Capacitor.isNativePlatform()) {
+    const res = await FirebaseAuthentication.signInWithGoogle();
+    const idToken = res?.credential?.idToken;
+    if (!idToken) throw { code: 'auth/popup-closed-by-user' };
+    return signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   return signInWithPopup(auth, provider);
@@ -37,7 +47,10 @@ export function loginGoogle() {
 export const loginEmail = (email, pass) => signInWithEmailAndPassword(auth, email.trim(), pass);
 export const signupEmail = (email, pass) => createUserWithEmailAndPassword(auth, email.trim(), pass);
 export const resetPassword = (email) => sendPasswordResetEmail(auth, email.trim());
-export const logout = () => signOut(auth);
+export const logout = async () => {
+  if (Capacitor.isNativePlatform()) await FirebaseAuthentication.signOut().catch(() => {});
+  return signOut(auth);
+};
 
 // Erro do Firebase → chave de texto para o jogador
 export function authErrorKey(err) {

@@ -95,6 +95,7 @@ export default {
   'oficina.lockedLevel': 'Mago nível {n}',
   'oficina.lockedRealm': 'Reino {n}',
   'oficina.lockedOficina': 'Libera na Oficina {k}',
+  'oficina.realm': 'Reino {n} · {name}',
   'oficina.build': 'Construir',
   'oficina.idle': 'Livre',
 

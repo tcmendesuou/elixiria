@@ -63,12 +63,12 @@ function stationVisible(id, state) {
 // Assim a estação fica sempre no mesmo lugar da arte, em qualquer tamanho de celular.
 const BG_RATIO = 941 / 1672;
 const SCENES = {
-  '1-1': { caldeirao: [69.3, 59.3, 34], estufa: [37.7, 79.7, 41], alambique: [29.2, 54.4, 41] },
-  '1-2': { caldeirao: [69.3, 59.3, 34], estufa: [37.7, 79.7, 41], alambique: [29.2, 54.4, 41] },
-  '1-3': { caldeirao: [69.3, 59.3, 34], estufa: [37.7, 79.7, 41], alambique: [29.2, 54.4, 41] },
-  '2-1': { caldeirao: [70.2, 80.9, 31], estufa: [30.7, 73.6, 37], alambique: [55.2, 62.2, 35] },
-  '2-2': { caldeirao: [49.2, 79.8, 34], estufa: [73.2, 61.8, 36], alambique: [27.7, 57.1, 38] },
-  '2-3': { caldeirao: [36.2, 81.8, 34], estufa: [37, 58, 37], alambique: [71.5, 63.9, 38] },
+  '1-1': { caldeirao: [81.3, 66.5, 31], estufa: [23, 65.9, 37], alambique: [50.2, 52.4, 35] },
+  '1-2': { caldeirao: [81.3, 66.5, 31], estufa: [23, 65.9, 37], alambique: [50.2, 52.4, 35] },
+  '1-3': { caldeirao: [81.3, 66.5, 31], estufa: [23, 65.9, 37], alambique: [50.2, 52.4, 35] },
+  '2-1': { caldeirao: [82.4, 69.4, 30], estufa: [33.5, 71, 31], alambique: [55.4, 60.5, 31] },
+  '2-2': { caldeirao: [52.7, 68, 31], estufa: [80.1, 56.9, 33], alambique: [23.1, 56.6, 35] },
+  '2-3': { caldeirao: [82.7, 66.5, 28], estufa: [49.2, 67.3, 32], alambique: [45.8, 42.7, 32] },
 };
 // ---------- Modo de ajuste das estações (só no npm run dev) ----------
 // Arraste a bolinha de cada estação até o chão, ajuste a largura e toque em Copiar.

@@ -64,8 +64,8 @@ function stationVisible(id, state) {
 const BG_RATIO = 941 / 1672;
 const SCENES = {
   '1-1': { caldeirao: [69.3, 59.3, 34], estufa: [37.7, 79.7, 41], alambique: [29.2, 54.4, 41] },
-  '1-2': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
-  '1-3': { caldeirao: [68, 60, 34], estufa: [21, 52, 36], alambique: [44, 53, 22] },
+  '1-2': { caldeirao: [69.3, 59.3, 34], estufa: [37.7, 79.7, 41], alambique: [29.2, 54.4, 41] },
+  '1-3': { caldeirao: [69.3, 59.3, 34], estufa: [37.7, 79.7, 41], alambique: [29.2, 54.4, 41] },
   '2-1': { caldeirao: [74, 72, 34], estufa: [26, 72, 36], alambique: [50, 65, 27] },
   '2-2': { caldeirao: [56, 62, 34], estufa: [21, 56, 36], alambique: [83, 58, 22] },
   '2-3': { caldeirao: [60, 63, 34], estufa: [24, 57, 36], alambique: [84, 59, 22] },
@@ -203,7 +203,8 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
   return (
     <div className="relative flex flex-col flex-grow px-3.5 pt-1 min-h-0">
       {/* Cena: a imagem cobre a tela (corta as sobras pelo centro) e as estações vivem DENTRO dela */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ containerType: 'size' }}>
+      {/* No modo de ajuste a cena fica por cima do balcão, para dar pra arrastar as estações que ficam lá embaixo */}
+      <div className={`absolute inset-0 overflow-hidden pointer-events-none ${editing ? 'z-20' : ''}`} style={{ containerType: 'size' }}>
         <div ref={sceneRef} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: `max(100cqw, calc(100cqh * ${BG_RATIO}))`, aspectRatio: `${BG_RATIO}` }}>
           <img
             src={`/assets/scenes/oficina-${key}.webp`}

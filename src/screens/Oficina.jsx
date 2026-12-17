@@ -29,7 +29,7 @@ function Station({ id, w, onOpen, style, solid }) {
   } else status = t('oficina.idle');
   const job = jobs.length ? jobs.reduce((a, b) => (a.end < b.end ? a : b)) : null;
   const pct = job ? Math.min(100, ((now - job.start) / (job.end - job.start)) * 100) : 0;
-  // Caldeirão animado enquanto cozinha (níveis 1 e 2)
+  // Estação animada enquanto trabalha (quando existe a animação daquele nível)
   const anim = job && ANIMATED[`${id}-${lvl}`];
   // O ponto (left/top) é onde a estação encosta no chão; a arte fica em cima e os textos embaixo
   return (
@@ -50,7 +50,16 @@ function Station({ id, w, onOpen, style, solid }) {
   );
 }
 
-const ANIMATED = { 'caldeirao-1': 'stations/caldeirao-1-anim.webp', 'caldeirao-2': 'stations/caldeirao-2-anim.webp' };
+const ANIMATED = {
+  'caldeirao-1': 'stations/caldeirao-1-anim.webp',
+  'caldeirao-2': 'stations/caldeirao-2-anim.webp',
+  'estufa-1': 'stations/estufa-1-anim.webp',
+  'estufa-2': 'stations/estufa-2-anim.webp',
+  'estufa-3': 'stations/estufa-3-anim.webp',
+  'alambique-1': 'stations/alambique-1-anim.webp',
+  'alambique-2': 'stations/alambique-2-anim.webp',
+  'alambique-3': 'stations/alambique-3-anim.webp',
+};
 
 // A estação só aparece na cena quando já foi construída ou já pode ser construída
 function stationVisible(id, state) {

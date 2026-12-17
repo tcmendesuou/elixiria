@@ -14,7 +14,7 @@ import { WARDROBE_FROM_REALM } from '../data/wardrobe.js';
 import { REALMS } from '../data/realms.js';
 import { t, itemName } from '../i18n/index.js';
 
-function Station({ id, w, onOpen, style }) {
+function Station({ id, w, onOpen, style, solid }) {
   const { state } = useGame();
   const now = useNow();
   const st = STATIONS[id];
@@ -34,7 +34,7 @@ function Station({ id, w, onOpen, style }) {
   // O ponto (left/top) é onde a estação encosta no chão; a arte fica em cima e os textos embaixo
   return (
     <div className="absolute pointer-events-none" style={{ width: `${w}%`, ...style }}>
-      <button type="button" onClick={() => onOpen(id)} aria-label={st.pt} className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-full pointer-events-auto ${lvl === 0 ? 'opacity-40' : ''}`} style={{ aspectRatio: '1 / 0.94' }}>
+      <button type="button" onClick={() => onOpen(id)} aria-label={st.pt} className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-full pointer-events-auto ${lvl === 0 && !solid ? 'opacity-40' : ''}`} style={{ aspectRatio: '1 / 0.94' }}>
         {anim ? (
           <img src={`/assets/${anim}`} alt={st.pt} draggable={false} className="absolute inset-0 w-full h-full object-contain object-bottom drop-shadow-[0_10px_8px_rgba(0,0,0,0.55)]" />
         ) : (
@@ -216,7 +216,7 @@ export default function Oficina({ onJournal, onReform, onWardrobe }) {
           {/* Estações no chão da oficina */}
           <div className={editing ? '[&_*]:!pointer-events-none' : ''}>
             {Object.keys(spots).filter((id) => editing || stationVisible(id, state)).map((id) => (
-              <Station key={id} id={id} w={spots[id][2]} style={{ left: `${spots[id][0] - spots[id][2] / 2}%`, top: `${spots[id][1]}%` }} onOpen={(sid) => setPanel({ kind: 'station', id: sid })} />
+              <Station key={id} id={id} w={spots[id][2]} solid={editing} style={{ left: `${spots[id][0] - spots[id][2] / 2}%`, top: `${spots[id][1]}%` }} onOpen={(sid) => setPanel({ kind: 'station', id: sid })} />
             ))}
           </div>
         </div>

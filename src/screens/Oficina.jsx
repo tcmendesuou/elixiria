@@ -53,6 +53,7 @@ function Station({ id, w, onOpen, style, solid }) {
 const ANIMATED = {
   'caldeirao-1': 'stations/caldeirao-1-anim.webp',
   'caldeirao-2': 'stations/caldeirao-2-anim.webp',
+  'caldeirao-3': 'stations/caldeirao-3-anim.webp',
   'estufa-1': 'stations/estufa-1-anim.webp',
   'estufa-2': 'stations/estufa-2-anim.webp',
   'estufa-3': 'stations/estufa-3-anim.webp',
@@ -78,6 +79,10 @@ const SCENES = {
   '2-1': { caldeirao: [82.4, 69.4, 30], estufa: [33.5, 71, 31], alambique: [55.4, 60.5, 31] },
   '2-2': { caldeirao: [52.7, 68, 31], estufa: [80.1, 56.9, 33], alambique: [23.1, 56.6, 35] },
   '2-3': { caldeirao: [82.7, 66.5, 28], estufa: [49.2, 67.3, 32], alambique: [45.8, 42.7, 32] },
+  // Reino 3 · Grutas de Cristal (posições iniciais — ajustar no 📐)
+  '3-1': { caldeirao: [50, 70, 32], estufa: [20, 63, 34], alambique: [80, 63, 34] },
+  '3-2': { caldeirao: [50, 70, 32], estufa: [20, 63, 34], alambique: [80, 63, 34] },
+  '3-3': { caldeirao: [50, 70, 32], estufa: [20, 63, 34], alambique: [80, 63, 34] },
 };
 // ---------- Modo de ajuste das estações (só no npm run dev) ----------
 // Arraste a bolinha de cada estação até o chão, ajuste a largura e toque em Copiar.
